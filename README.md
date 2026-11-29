@@ -56,6 +56,13 @@ A project by Sandeep Sagar
 <p>
   <img src="docs/screenshots/status-sync.png" alt="Ascent - adding a technical round moves the application from Applied to Interview and says why" width="360">
 </p>
+- **Plan deep links** — each plan item and open task has a button that jumps
+  to what it refers to: the application row, the interview round (briefly
+  highlighted), the saved JD analysis, or the practice tab.
+
+<p>
+  <img src="docs/screenshots/plan-deeplinks.png" alt="Ascent - plan items with Open round / Open application buttons" width="360">
+</p>
 - **Optional LLM features** — an AI prep brief for a fit analysis and AI
   feedback on a practice answer. These are layered on top of the
   deterministic core and are strictly opt-in per call (see Privacy).

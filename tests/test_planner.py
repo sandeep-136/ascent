@@ -181,3 +181,20 @@ def test_quiet_day_prep_uses_frequent_gap():
     item = next(i for i in plan["items"] if i["ref_kind"] == "jd_analysis")
     assert "Docker" in item["title"]
     assert "2 of your last 2 analysed role(s)" in item["title"]
+
+
+def test_plan_items_carry_deep_link_refs():
+    conn = fresh_conn()
+    aid = db.insert(conn, "application", {
+        "company": "Sample Co", "role": "SDE", "status": "saved",
+        "deadline": ISO(TODAY + dt.timedelta(days=1)),
+        "created_at": db.now(), "updated_at": db.now()})
+    iid = db.insert(conn, "interview_event", {
+        "application_id": aid, "company": "Sample Co", "role": "SDE", "kind": "technical",
+        "scheduled_at": (dt.datetime.combine(TODAY, dt.time(10, 0)) + dt.timedelta(days=1)).isoformat(),
+        "status": "upcoming", "outcome": "", "notes": "", "created_at": db.now()})
+    plan = planner.build_plan(conn, TODAY)
+    app_items = [i for i in plan["items"] if i["ref_kind"] == "application"]
+    iv_items = [i for i in plan["items"] if i["ref_kind"] == "interview_event"]
+    assert app_items and all(i["ref_id"] == aid for i in app_items)
+    assert iv_items and all(i["ref_id"] == iid for i in iv_items)

@@ -160,6 +160,7 @@
     nav button { padding: 7px 14px; font-size: 13.5px; }
   }
 .sync-note{margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(80,160,120,.15);border:1px solid rgba(80,160,120,.4);font-size:13.5px}
+.flash{animation:flash 2.2s ease-out}@keyframes flash{0%,40%{background:rgba(255,200,60,.45)}100%{background:transparent}}
 </style>
 </head>
 <body>
@@ -486,6 +487,24 @@ api("/api/status").then(s => {
 });
 
 /* TODAY */
+function linkFor(it) {
+  if (it.ref_kind === "application" && it.ref_id) return {label: "Open application", tab: "applications", row: "app-row-" + it.ref_id};
+  if (it.ref_kind === "interview_event" && it.ref_id) return {label: "Open round", tab: "applications", row: "iv-row-" + it.ref_id};
+  if (it.ref_kind === "jd_analysis" && it.ref_id) return {label: "Open analysis", tab: "prepare", fit: it.ref_id};
+  if (it.kind === "study") return {label: "Start practice", tab: "interview"};
+  return null;
+}
+const linkBtn = (it) => { const l = linkFor(it); return l ? `<button class="ghost" onclick='goTo(${JSON.stringify(l)})'>${l.label} →</button>` : ""; };
+window.goTo = async (l) => {
+  document.querySelector(`[data-tab="${l.tab}"]`).click();
+  if (l.fit) { await openFit(l.fit); return; }
+  if (!l.row) return;
+  await new Promise(r => setTimeout(r, 450));
+  const el = document.getElementById(l.row);
+  if (!el) return;
+  el.scrollIntoView({behavior: "smooth", block: "center"});
+  el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2200);
+};
 $("run-plan").onclick = async () => {
   $("plan-out").innerHTML = "<p class='muted'>Thinking…</p>";
   const plan = await api("/api/plan/run", {method: "POST"});
@@ -495,7 +514,8 @@ $("run-plan").onclick = async () => {
       <b>${esc(item.title)}</b>
       <div class="why">${esc(item.why)}</div>
       <div class="meta"><span class="chip dim">${esc(item.kind)}</span>
-      ${item.due_date ? `<span class="chip dim">due ${esc(item.due_date)}</span>` : ""}</div>
+      ${item.due_date ? `<span class="chip dim">due ${esc(item.due_date)}</span>` : ""}
+      ${linkBtn(item)}</div>
     </div>`;
   }
   html += `<details><summary>How the agent decided (trace)</summary><div class="trace">${
@@ -511,6 +531,7 @@ async function loadTasks() {
       <b>${esc(t.title)}</b>
       <div class="why">${esc(t.why)}${t.due_date ? " · due " + esc(t.due_date) : ""}</div>
       <div class="meta">
+        ${linkBtn(t)}
         <button class="ghost" onclick="taskAction(${t.id}, 'done')">Done</button>
         <button class="ghost" onclick="taskAction(${t.id}, 'skip')">Skip</button>
       </div>
@@ -546,7 +567,7 @@ async function loadApps() {
   const apps = await api("/api/applications");
   $("app-list").innerHTML = apps.length ? `<table>
     <tr><th>Company</th><th>Role</th><th>Status</th><th>Dates</th><th></th></tr>
-    ${apps.map(a => `<tr>
+    ${apps.map(a => `<tr id="app-row-${a.id}">
       <td><b>${esc(a.company)}</b></td><td>${esc(a.role)}</td>
       <td><span class="status-pill status-${esc(a.status)}">${esc(a.status)}</span></td>
       <td class="muted">${a.deadline ? "deadline " + esc(a.deadline) + "<br>" : ""}${a.follow_up_due ? "follow-up " + esc(a.follow_up_due) : ""}</td>
@@ -590,7 +611,7 @@ async function loadInterviews() {
     || a.scheduled_at.localeCompare(b.scheduled_at));
   const fmt = (s) => new Date(s).toLocaleString([], {dateStyle: "medium", timeStyle: "short"});
   $("iv-list").innerHTML = ivRows.length ? ivRows.map(iv => `
-    <div class="plan-item" style="border-left-color:${iv.status === "upcoming" ? "var(--accent)" : "#bbb"}">
+    <div class="plan-item" id="iv-row-${iv.id}" style="border-left-color:${iv.status === "upcoming" ? "var(--accent)" : "#bbb"}">
       <b>${esc(iv.company)}${iv.role ? " · " + esc(iv.role) : ""}</b>
       <span class="chip dim">${esc(iv.kind)}</span>
       <span class="chip ${iv.status === "upcoming" ? "ok" : "dim"}">${esc(iv.status)}</span>
