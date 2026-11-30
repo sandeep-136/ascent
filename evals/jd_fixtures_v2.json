@@ -1,0 +1,173 @@
+{
+  "notes": [
+    "Blind set v2, written 2026-11-30 before running the matcher on it. Labels follow one rule: a skill is expected only if the text uses the word as a technology or skill, not as an ordinary English word.",
+    "Cases lean on ambiguous words (Go, R, C, Rust, Swift, Spring, Express, Render, Ownership, Node) because those are where a phrase matcher is most likely to fail.",
+    "Same author as the matcher, so this is still not independent validation."
+  ],
+  "cases": [
+    {
+      "id": "go-verb",
+      "jd": "You will go through logs every morning, go deeper on slow queries, and help us go live on time. Experience with PostgreSQL and Redis helps.",
+      "expected_skills": [
+        "PostgreSQL",
+        "Redis"
+      ]
+    },
+    {
+      "id": "go-language",
+      "jd": "Backend engineer working in Go and Rust on high-throughput services. Kafka, gRPC and Kubernetes in production. Linux fluency expected.",
+      "expected_skills": [
+        "Go",
+        "Rust",
+        "Kafka",
+        "gRPC",
+        "Kubernetes",
+        "Linux"
+      ]
+    },
+    {
+      "id": "express-render-verbs",
+      "jd": "We want people who express ideas clearly. You will render charts for leadership in Tableau and present results to the team. Spring semester start preferred.",
+      "expected_skills": [
+        "Tableau"
+      ]
+    },
+    {
+      "id": "stats-r",
+      "jd": "Analyst role: statistics, A/B testing and modelling in R and Python. Dashboards in Power BI. R&D exposure is a plus but not required.",
+      "expected_skills": [
+        "Statistics",
+        "A/B Testing",
+        "R",
+        "Python",
+        "Power BI"
+      ]
+    },
+    {
+      "id": "mobile-swift",
+      "jd": "iOS developer: Swift, plus some Kotlin for the shared module. Firebase for auth and storage. We value a swift turnaround on code review.",
+      "expected_skills": [
+        "Swift",
+        "Kotlin",
+        "Firebase",
+        "Code Review"
+      ]
+    },
+    {
+      "id": "devops-aliases",
+      "jd": "DevOps trainee: k8s clusters on GCP, CI/CD with GitHub Actions, infrastructure in Terraform, scripting in Bash. Nginx in front of Node services.",
+      "expected_skills": [
+        "Kubernetes",
+        "GCP",
+        "CI/CD",
+        "GitHub Actions",
+        "Terraform",
+        "Bash",
+        "Nginx",
+        "Node.js"
+      ]
+    },
+    {
+      "id": "genai-intern",
+      "jd": "Generative AI intern: build RAG pipelines with LangChain, evaluate LLMs, practise prompt engineering, and serve with FastAPI. Hugging Face models and Python required.",
+      "expected_skills": [
+        "Generative AI",
+        "RAG",
+        "LangChain",
+        "LLM",
+        "Prompt Engineering",
+        "FastAPI",
+        "Hugging Face",
+        "Python"
+      ]
+    },
+    {
+      "id": "soft-skills-heavy",
+      "jd": "Great communication, teamwork and ownership matter more than any tool. You will mentor new joiners and work in an agile team using Jira.",
+      "expected_skills": [
+        "Communication",
+        "Teamwork",
+        "Ownership",
+        "Mentoring",
+        "Agile",
+        "Jira"
+      ]
+    },
+    {
+      "id": "common-word-aliases",
+      "jd": "Take the rest of the day to settle in. Our team keeps a steady pace, and a node of senior engineers will guide you with regular mentoring. Bring a 500 ml water bottle to the site visit.",
+      "expected_skills": [
+        "Mentoring"
+      ]
+    },
+    {
+      "id": "rnd-and-c",
+      "jd": "R&D internship working on embedded firmware in C and C++, with Python for test scripts. A learning mindset matters more than prior experience.",
+      "expected_skills": [
+        "C",
+        "C++",
+        "Python"
+      ]
+    }
+  ],
+  "first_run_before_fixes": {
+    "date": "2026-11-30",
+    "cases": 10,
+    "tp": 42,
+    "fp": 11,
+    "fn": 2,
+    "precision": 0.792,
+    "recall": 0.955,
+    "errors": {
+      "go-verb": {
+        "false_positives": [
+          "Go"
+        ],
+        "missed": []
+      },
+      "express-render-verbs": {
+        "false_positives": [
+          "Express",
+          "Leadership",
+          "Render",
+          "Spring"
+        ],
+        "missed": []
+      },
+      "devops-aliases": {
+        "false_positives": [
+          "GitHub"
+        ],
+        "missed": []
+      },
+      "genai-intern": {
+        "false_positives": [
+          "LLMs"
+        ],
+        "missed": [
+          "LLM"
+        ]
+      },
+      "soft-skills-heavy": {
+        "false_positives": [],
+        "missed": [
+          "Mentoring"
+        ]
+      },
+      "common-word-aliases": {
+        "false_positives": [
+          "Machine Learning",
+          "Node.js",
+          "REST API"
+        ],
+        "missed": []
+      },
+      "rnd-and-c": {
+        "false_positives": [
+          "R"
+        ],
+        "missed": []
+      }
+    }
+  }
+}

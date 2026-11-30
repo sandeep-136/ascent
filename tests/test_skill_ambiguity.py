@@ -1,0 +1,38 @@
+"""Ordinary English words must not be read as skills; exact technical spellings must."""
+from app.nlp import skills as lex
+
+
+def found(text):
+    return set(lex.flat_skills(lex.extract_skills(text)))
+
+
+def test_go_verb_is_not_the_language():
+    assert "Go" not in found("You will go through logs and help us go live.")
+    assert "Go" in found("Services written in Go and Rust.")
+
+
+def test_express_and_render_verbs():
+    assert not ({"Express", "Render"} & found("express ideas clearly and render charts"))
+    assert {"Express", "Render"} <= found("Node with Express, deployed on Render")
+
+
+def test_spring_semester_vs_framework():
+    assert "Spring" not in found("Spring semester start preferred")
+    assert "Spring" in found("Java and Spring services")
+
+
+def test_r_and_d_is_not_r():
+    assert "R" not in found("R&D exposure is a plus")
+    assert "R" in found("models in R and Python")
+
+
+def test_short_aliases_need_exact_case():
+    assert not ({"REST API", "Node.js", "Machine Learning"} &
+                found("the rest of the day, a node of engineers, a 500 ml bottle"))
+    assert {"REST API", "Node.js", "Machine Learning"} <= found("REST, Node and ML")
+
+
+def test_llms_plural_maps_to_llm_and_mentor_to_mentoring():
+    assert "LLM" in found("evaluate LLMs")
+    assert "LLMs" not in found("evaluate LLMs")
+    assert "Mentoring" in found("you will mentor new joiners")

@@ -171,8 +171,8 @@ on a free web-service tier such as Render.
 ## Tests and evaluations
 
 ```bash
-python -m pytest tests/ -q     # 26 tests: planner, fit, interview, privacy guard, API, LLM flow
-python evals/run_evals.py      # extraction / planner-ordering / fit fixtures
+python -m pytest tests/ -q     # 70 tests: planner, fit, interview, skill matcher, privacy guard, API, LLM flow
+python evals/run_evals.py      # extraction (2 sets) / planner-ordering / fit fixtures
 ```
 
 The eval harness measures JD skill extraction (precision/recall against
@@ -183,6 +183,19 @@ annotations completed during development — they are exploratory regression
 guards, not an independent validation set, and support no performance
 claim beyond those cases. LLM output quality is not measured here and
 would need a configured provider plus its own labeled set.
+
+A second fixture set (`evals/jd_fixtures_v2.json`, 10 cases) targets words
+that are also ordinary English or abbreviations: Go, R, Express, Render,
+Spring, REST, Node, ml. It was written before running the matcher. First run
+before any fix: precision 0.792, recall 0.955, which exposed real bugs ("go
+through the logs" read as the Go language, "the rest of the day" read as
+REST API, "500 ml" read as Machine Learning, "R&D" read as R). Those words
+now count only in their technical spelling, covered by
+`tests/test_skill_ambiguity.py`. After the fix: precision 0.957, recall 1.0.
+Two false positives remain and are listed in the report rather than hidden:
+"leadership" as a plain noun, and "GitHub" inside "GitHub Actions" (a
+judgment call). Same author as the matcher, so this is still a development
+guard, not an independent validation.
 
 ## Project layout
 

@@ -27,7 +27,7 @@ SKILL_GROUPS = {
         "Machine Learning", "Deep Learning", "NLP", "Natural Language Processing",
         "Computer Vision", "TensorFlow", "PyTorch", "Keras", "scikit-learn", "XGBoost",
         "LightGBM", "Pandas", "NumPy", "SciPy", "Matplotlib", "Seaborn", "Plotly",
-        "OpenCV", "Hugging Face", "Transformers", "LangChain", "LLM", "LLMs",
+        "OpenCV", "Hugging Face", "Transformers", "LangChain", "LLM",
         "spaCy", "NLTK",
         "Generative AI", "GenAI", "RAG", "Prompt Engineering", "Fine-tuning",
         "Feature Engineering", "MLOps", "MLflow", "Data Analysis", "Data Science",
@@ -65,11 +65,11 @@ SKILL_GROUPS = {
 
 # Aliases that should count as the canonical skill (lowercased matching).
 ALIASES = {
-    "nodejs": "Node.js", "node": "Node.js", "node js": "Node.js",
+    "nodejs": "Node.js", "node js": "Node.js",
     "reactjs": "React", "react.js": "React", "react js": "React",
     "vuejs": "Vue", "vue.js": "Vue", "nextjs": "Next.js", "next js": "Next.js",
     "expressjs": "Express", "express.js": "Express", "express js": "Express",
-    "javascript (js)": "JavaScript", "js": "JavaScript", "ts": "TypeScript",
+    "javascript (js)": "JavaScript",
     "py": "Python", "python3": "Python",
     "sklearn": "scikit-learn", "scikit learn": "scikit-learn",
     "postgres": "PostgreSQL", "mongo": "MongoDB",
@@ -77,12 +77,12 @@ ALIASES = {
     "google cloud platform": "GCP", "gcloud": "GCP",
     "ms azure": "Azure", "microsoft azure": "Azure",
     "natural language processing (nlp)": "NLP",
-    "machine learning (ml)": "Machine Learning", "ml": "Machine Learning",
+    "machine learning (ml)": "Machine Learning",
     "artificial intelligence": "AI", "gen ai": "GenAI",
     "lang chain": "LangChain", "huggingface": "Hugging Face",
     "ci cd": "CI/CD", "cicd": "CI/CD",
     "tailwindcss": "Tailwind CSS", "tailwind": "Tailwind CSS",
-    "rest": "REST API", "restful": "REST API", "rest api": "REST API",
+    "restful": "REST API", "rest api": "REST API",
     "rest apis": "REST API", "restful api": "REST API", "restful apis": "REST API",
     "github actions": "GitHub Actions", "gh actions": "GitHub Actions",
     "k8s": "Kubernetes", "react native": "React Native",
@@ -93,21 +93,41 @@ ALIASES = {
     "object oriented programming": "OOP", "oops": "OOP",
     "spacy": "spaCy", "full-stack": "Full Stack", "fullstack": "Full Stack",
     "full stack development": "Full Stack", "nltk": "NLTK",
+    "llms": "LLM", "mentorship": "Mentoring", "mentor": "Mentoring",
 }
+
+# Words that are also ordinary English (or short abbreviations of other words).
+# They only count as a skill in their exact technical spelling, so "go through
+# the logs", "express ideas", "500 ml" or "the rest of the team" are not skills.
+CASE_SENSITIVE = {
+    "Go", "Rust", "Swift", "Spring", "Express", "Render", "R", "C",
+}
+CASE_SENSITIVE_ALIASES = {
+    "REST": "REST API", "Node": "Node.js", "ML": "Machine Learning",
+    "JS": "JavaScript", "TS": "TypeScript",
+}
+# "Spring" is not a skill before semester/term words, and "R" is not one in "R&D".
+NEGATIVE_AFTER = {"Spring", "R"}
 
 _WORD = r"(?<![A-Za-z0-9+#.]){}(?![A-Za-z0-9+#])"
 
 
-def _compile(phrase: str) -> re.Pattern:
-    return re.compile(_WORD.format(re.escape(phrase)), re.IGNORECASE)
+def _compile(phrase: str, exact_case: bool = False) -> re.Pattern:
+    pattern = _WORD.format(re.escape(phrase))
+    if phrase in NEGATIVE_AFTER:
+        pattern += (r"(?!\s+(?:semester|term|season|break|cohort|intake|batch))"
+                    if phrase == "Spring" else r"(?!\s*&)")
+    return re.compile(pattern, 0 if exact_case else re.IGNORECASE)
 
 
 _PATTERNS: list[tuple[str, re.Pattern]] = []
 for group, skills in SKILL_GROUPS.items():
     for skill in skills:
-        _PATTERNS.append((skill, _compile(skill)))
+        _PATTERNS.append((skill, _compile(skill, skill in CASE_SENSITIVE)))
 for alias, canonical in ALIASES.items():
     _PATTERNS.append((canonical, _compile(alias)))
+for alias, canonical in CASE_SENSITIVE_ALIASES.items():
+    _PATTERNS.append((canonical, _compile(alias, True)))
 
 _GROUP_OF = {skill: group for group, skills in SKILL_GROUPS.items() for skill in skills}
 

@@ -10,7 +10,13 @@ What this does NOT measure: LLM answer quality (needs a configured provider
 and its own labeled set), real-user outcomes, or anything beyond these
 fixtures.
 
-Fixture limits, stated plainly: 5 hand-labeled cases total. 3 were written
+A second set (jd_fixtures_v2.json, 10 cases) targets ambiguous words such as
+Go, R, Express, Render, Spring and REST. Its first run, before any fix, scored
+precision 0.792 / recall 0.955; real bugs found were fixed and the rest is
+listed in the report as remaining errors. Its pass gate is deliberately looser
+(see main) because two remaining cases are judgment calls.
+
+Fixture limits for the first set, stated plainly: 5 hand-labeled cases total. 3 were written
 before the lexicon fixes and their annotations were completed after false
 positives were inspected; 2 were added after the fixes and are reported
 separately as held_out, but all 5 were labeled by the same person who wrote
@@ -32,6 +38,7 @@ from app.agent import fit, planner
 from app.nlp import skills as skill_lex
 
 FIXTURE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jd_fixtures.json")
+FIXTURE_V2_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jd_fixtures_v2.json")
 
 
 def fresh_conn():
@@ -62,6 +69,29 @@ def eval_extraction(fixture_doc):
     held = _score([c for c in cases if c.get("held_out")])
     total = _score(cases)
     return {"main": main, "held_out": held, "total": total}
+
+
+def eval_extraction_v2():
+    """Ambiguous-word set (Go, R, Express, Render, Spring, REST, ml ...).
+
+    Written blind, then the matcher was fixed where the misses were real bugs.
+    first_run_before_fixes is stored in the fixture file and shown here next
+    to the current score. Remaining errors are listed, not hidden.
+    """
+    with open(FIXTURE_V2_PATH, encoding="utf-8") as fh:
+        doc = json.load(fh)
+    score = _score(doc["cases"])
+    errors = {}
+    for case in doc["cases"]:
+        found = set(skill_lex.flat_skills(skill_lex.extract_skills(case["jd"])))
+        expected = set(case["expected_skills"])
+        if found != expected:
+            errors[case["id"]] = {"false_positives": sorted(found - expected),
+                                  "missed": sorted(expected - found)}
+    first = doc["first_run_before_fixes"]
+    return {"current": score, "remaining_errors": errors,
+            "first_run_before_fixes": {k: first[k] for k in
+                                       ("cases", "tp", "fp", "fn", "precision", "recall")}}
 
 
 def eval_planner_ordering():
@@ -110,12 +140,15 @@ def main():
         "fixture_notice": __doc__.strip().splitlines()[0],
         "annotation_notes": fixtures.get("annotation_notes", []),
         "extraction": eval_extraction(fixtures),
+        "extraction_v2_ambiguous_words": eval_extraction_v2(),
         "planner": eval_planner_ordering(),
         "fit": eval_fit_separation(),
     }
     print(json.dumps(results, indent=2))
     ok = (results["extraction"]["total"]["precision"] >= 0.9
           and results["extraction"]["total"]["recall"] >= 0.9
+          and results["extraction_v2_ambiguous_words"]["current"]["precision"] >= 0.9
+          and results["extraction_v2_ambiguous_words"]["current"]["recall"] >= 0.95
           and results["planner"]["ordering_correct"]
           and results["fit"]["matched_ok"] and results["fit"]["missing_ok"])
     sys.exit(0 if ok else 1)
