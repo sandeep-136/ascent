@@ -171,7 +171,7 @@ on a free web-service tier such as Render.
 ## Tests and evaluations
 
 ```bash
-python -m pytest tests/ -q     # 70 tests: planner, fit, interview, skill matcher, privacy guard, API, LLM flow
+python -m pytest tests/ -q     # 72 tests: planner, fit, interview, skill matcher, privacy guard, API, LLM flow
 python evals/run_evals.py      # extraction (2 sets) / planner-ordering / fit fixtures
 ```
 
@@ -191,10 +191,11 @@ before any fix: precision 0.792, recall 0.955, which exposed real bugs ("go
 through the logs" read as the Go language, "the rest of the day" read as
 REST API, "500 ml" read as Machine Learning, "R&D" read as R). Those words
 now count only in their technical spelling, covered by
-`tests/test_skill_ambiguity.py`. After the fix: precision 0.957, recall 1.0.
-Two false positives remain and are listed in the report rather than hidden:
-"leadership" as a plain noun, and "GitHub" inside "GitHub Actions" (a
-judgment call). Same author as the matcher, so this is still a development
+`tests/test_skill_ambiguity.py`. After the fix: precision 0.978, recall 1.0.
+One false positive remains and is listed in the report rather than hidden:
+"leadership" as a plain noun. A later rule drops a skill that sits inside a
+longer skill phrase ("GitHub" inside "GitHub Actions"); that also meant
+removing one label from the first set, noted in its annotation_notes. Same author as the matcher, so this is still a development
 guard, not an independent validation.
 
 ## Project layout

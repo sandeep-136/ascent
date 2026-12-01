@@ -14,7 +14,7 @@ A second set (jd_fixtures_v2.json, 10 cases) targets ambiguous words such as
 Go, R, Express, Render, Spring and REST. Its first run, before any fix, scored
 precision 0.792 / recall 0.955; real bugs found were fixed and the rest is
 listed in the report as remaining errors. Its pass gate is deliberately looser
-(see main) because two remaining cases are judgment calls.
+(see main) to leave room for judgment calls.
 
 Fixture limits for the first set, stated plainly: 5 hand-labeled cases total. 3 were written
 before the lexicon fixes and their annotations were completed after false

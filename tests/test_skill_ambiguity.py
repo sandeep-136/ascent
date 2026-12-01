@@ -36,3 +36,15 @@ def test_llms_plural_maps_to_llm_and_mentor_to_mentoring():
     assert "LLM" in found("evaluate LLMs")
     assert "LLMs" not in found("evaluate LLMs")
     assert "Mentoring" in found("you will mentor new joiners")
+
+
+def test_shorter_skill_inside_longer_phrase_is_not_double_counted():
+    assert "GitHub" not in found("CI/CD with GitHub Actions")
+    assert "GitHub Actions" in found("CI/CD with GitHub Actions")
+    assert "Spring" not in found("services in Spring Boot")
+    assert "Tailwind" not in found("styled with Tailwind CSS")
+
+
+def test_shorter_skill_still_counts_when_it_stands_alone_too():
+    got = found("Use GitHub for reviews and GitHub Actions for builds")
+    assert {"GitHub", "GitHub Actions"} <= got

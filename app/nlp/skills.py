@@ -133,10 +133,27 @@ _GROUP_OF = {skill: group for group, skills in SKILL_GROUPS.items() for skill in
 
 
 def extract_skills(text: str) -> dict[str, list[str]]:
-    """Return {group: [skills]} found in the text, deduped, in lexicon order."""
-    found: dict[str, list[str]] = {}
+    """Return {group: [skills]} found in the text, deduped, in lexicon order.
+
+    A match that sits entirely inside a longer match of a different skill is
+    dropped, so "GitHub Actions" does not also report "GitHub" and "Spring
+    Boot" does not also report "Spring". The shorter skill still counts when
+    it appears on its own elsewhere in the text.
+    """
+    spans = []  # (canonical, start, end)
     for canonical, pattern in _PATTERNS:
-        if pattern.search(text):
+        for m in pattern.finditer(text):
+            spans.append((canonical, m.start(), m.end()))
+    kept = set()
+    for canonical, a, b in spans:
+        inside_longer = any(
+            c2 != canonical and a2 <= a and b <= b2 and (b2 - a2) > (b - a)
+            for c2, a2, b2 in spans)
+        if not inside_longer:
+            kept.add(canonical)
+    found: dict[str, list[str]] = {}
+    for canonical, _pattern in _PATTERNS:
+        if canonical in kept:
             group = _GROUP_OF.get(canonical, "Other")
             bucket = found.setdefault(group, [])
             if canonical not in bucket:
