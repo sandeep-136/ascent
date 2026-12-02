@@ -221,6 +221,11 @@
     </div>
     <div id="plan-out"></div>
   </div>
+  <div class="card" id="review-card">
+    <h2>Weekly review</h2>
+    <p class="muted">Counted from what you logged in the last 7 days. Each suggestion shows the numbers behind it.</p>
+    <div id="review-out"><div class="empty">Loading…</div></div>
+  </div>
   <div class="card">
     <h2>Open tasks</h2>
     <div class="row" style="grid-template-columns: 2fr 1fr; margin: 8px 0;">
@@ -472,7 +477,7 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
   document.querySelectorAll("section.tab").forEach(x => x.classList.remove("active"));
   b.classList.add("active");
   $("tab-" + b.dataset.tab).classList.add("active");
-  if (b.dataset.tab === "today") loadTasks();
+  if (b.dataset.tab === "today") { loadTasks(); loadReview(); }
   if (b.dataset.tab === "applications") { loadApps(); loadInterviews(); }
   if (b.dataset.tab === "prepare") loadFitHistory();
   if (b.dataset.tab === "interview") { loadQStats(); loadQHistory(); }
@@ -929,7 +934,32 @@ $("add-project").onclick = async () => {
 };
 window.delProject = async (id) => { if (confirm("Delete this project?")) { await api(`/api/profile/projects/${id}`, {method: "DELETE"}); loadProfile(); } };
 
+/* WEEKLY REVIEW */
+async function loadReview() {
+  let r;
+  try { r = await api("/api/review?days=7"); } catch (e) { $("review-out").innerHTML = `<div class="empty">Could not load the review.</div>`; return; }
+  const cats = r.practice.by_category.map(c => `${esc(c.category)} ${c.answers}${c.avg_rating != null ? " (avg " + c.avg_rating + ")" : ""}`).join(", ");
+  const pipe = Object.entries(r.applications.pipeline).map(([k, v]) => `${esc(k)} ${v}`).join(", ");
+  const gaps = r.fit.top_gaps.map(g => `${esc(g.skill)} ×${g.times_missing}`).join(", ");
+  if (r.empty) {
+    $("review-out").innerHTML = `<div class="empty">Nothing logged in the last 7 days yet. Practice an answer, close a task or save an application and it shows up here.</div>`;
+    return;
+  }
+  const stat = (n, l) => `<div style="flex:1;min-width:84px;background:#f5f7f3;border-radius:10px;padding:8px 10px"><b style="font-size:20px">${n}</b><div class="why">${l}</div></div>`;
+  $("review-out").innerHTML = `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px">
+      ${stat(r.tasks.done, "tasks done")}${stat(r.practice.answers, "practice answers")}
+      ${stat(r.applications.added, "applications added")}${stat(r.interviews.rounds_done, "rounds done")}
+    </div>
+    <div class="why">Practice by category: ${cats || "none"}${r.practice.previous_answers ? " · previous 7 days: " + r.practice.previous_answers + " answers" : ""}</div>
+    <div class="why">Pipeline now: ${pipe || "empty"}${r.interviews.upcoming_next_7_days ? " · " + r.interviews.upcoming_next_7_days + " round(s) in the next 7 days" : ""}</div>
+    ${gaps ? `<div class="why">Most missing skills in the JDs you analysed: ${gaps}</div>` : ""}
+    <div style="margin-top:10px">${r.focus.length ? r.focus.map(f => `
+      <div class="plan-item"><b>${esc(f.text)}</b><div class="why">${esc(f.why)}</div></div>`).join("") : `<div class="empty">No flags this week.</div>`}</div>`;
+}
+
 loadTasks();
+loadReview();
 </script>
 </body>
 </html>

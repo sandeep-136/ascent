@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import auth, db
-from .agent import fit, interview, planner, sync
+from .agent import fit, interview, planner, review, sync
 
 app = FastAPI(title="Ascent", version="0.1.0",
               description="A personal AI career agent: daily plan, application tracking, "
@@ -443,7 +443,7 @@ def skip_task(tid: int):
     try:
         if not db.get(c, "task", tid):
             raise HTTPException(404, "task not found")
-        db.update(c, "task", tid, {"status": "skipped"})
+        db.update(c, "task", tid, {"status": "skipped", "completed_at": db.now()})
         return {"ok": True}
     finally:
         c.close()
@@ -587,6 +587,20 @@ def interview_stats():
     c = conn()
     try:
         return interview.stats(c)
+    finally:
+        c.close()
+
+
+# ---------- weekly review ----------
+
+@app.get("/api/review")
+def weekly_review(days: int = 7):
+    c = conn()
+    try:
+        try:
+            return review.weekly_review(c, days=days)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
     finally:
         c.close()
 

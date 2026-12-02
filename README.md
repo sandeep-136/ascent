@@ -63,6 +63,18 @@ A project by Sandeep Sagar
 <p>
   <img src="docs/screenshots/plan-deeplinks.png" alt="Ascent - plan items with Open round / Open application buttons" width="360">
 </p>
+- **Weekly review** — a card on the Today tab that counts the last 7 days
+  from what you logged: tasks closed, practice answers by category with
+  self-rating averages (against the previous 7 days), applications added,
+  rounds done, and the skills most often missing in the JDs you analysed.
+  The focus suggestions are plain rules, and each one shows the numbers
+  behind it (for example, a category averaging 3 or below over at least
+  2 answers). No model is involved. Skipping a task now records when it
+  was closed, so skipped tasks count too.
+
+<p>
+  <img src="docs/screenshots/weekly-review.png" alt="Ascent - weekly review card with counts and focus suggestions, built from fictional sample data" width="360">
+</p>
 - **Optional LLM features** — an AI prep brief for a fit analysis and AI
   feedback on a practice answer. These are layered on top of the
   deterministic core and are strictly opt-in per call (see Privacy).
