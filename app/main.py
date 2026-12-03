@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, db
+from . import auth, db, export
 from .agent import fit, interview, planner, review, sync
 
 app = FastAPI(title="Ascent", version="0.1.0",
@@ -587,6 +587,21 @@ def interview_stats():
     c = conn()
     try:
         return interview.stats(c)
+    finally:
+        c.close()
+
+
+# ---------- export ----------
+
+@app.get("/api/export")
+def export_all():
+    c = conn()
+    try:
+        body = export.build(c)
+        stamp = body["exported_at"][:10]
+        return JSONResponse(body, headers={
+            "Content-Disposition": f'attachment; filename="ascent-export-{stamp}.json"',
+            "Cache-Control": "no-store"})
     finally:
         c.close()
 

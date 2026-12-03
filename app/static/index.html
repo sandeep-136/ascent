@@ -363,6 +363,12 @@
 
 <!-- PROFILE -->
 <section class="tab" id="tab-profile">
+  <div class="card">
+    <h2>Back up your data</h2>
+    <p class="muted">Downloads one JSON file with your profile, applications, rounds, tasks, practice answers and analyses. It leaves your passphrase out and changes nothing.</p>
+    <button class="ghost" id="export-btn">Download backup (JSON)</button>
+    <span class="why" id="export-msg"></span>
+  </div>
   <div class="banner" id="profile-privacy-note">Your details stay in this private workspace. They are compared locally and are never sent to an LLM provider. Delete anything any time.</div>
   <div class="card">
     <h2>About you</h2>
@@ -957,6 +963,24 @@ async function loadReview() {
     <div style="margin-top:10px">${r.focus.length ? r.focus.map(f => `
       <div class="plan-item"><b>${esc(f.text)}</b><div class="why">${esc(f.why)}</div></div>`).join("") : `<div class="empty">No flags this week.</div>`}</div>`;
 }
+
+/* EXPORT */
+$("export-btn").onclick = async () => {
+  $("export-msg").textContent = " Preparing…";
+  try {
+    const r = await fetch("/api/export", {headers: {"X-Ascent-Client": "1"}});
+    if (!r.ok) throw new Error(r.status);
+    const blob = await r.blob();
+    const name = (r.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name ? name[1] : "ascent-export.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    const j = JSON.parse(await blob.text());
+    const n = Object.values(j.counts).reduce((s, v) => s + v, 0);
+    $("export-msg").textContent = ` Saved ${n} records.`;
+  } catch (e) { $("export-msg").textContent = " Could not export."; }
+};
 
 loadTasks();
 loadReview();

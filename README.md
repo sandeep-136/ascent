@@ -75,6 +75,13 @@ A project by Sandeep Sagar
 <p>
   <img src="docs/screenshots/weekly-review.png" alt="Ascent - weekly review card with counts and focus suggestions, built from fictional sample data" width="360">
 </p>
+- **Backup export** — a button on the Profile tab downloads one JSON file
+  with your profile, skills, projects, applications, interview rounds,
+  tasks, practice answers, mock sessions, saved JD analyses and the agent
+  trace. It is read-only, needs your login, and leaves out the seeded
+  question bank and the passphrase hash, salt and session secret.
+  There is no import yet.
+
 - **Optional LLM features** — an AI prep brief for a fit analysis and AI
   feedback on a practice answer. These are layered on top of the
   deterministic core and are strictly opt-in per call (see Privacy).
