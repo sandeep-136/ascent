@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import auth, db, export
-from .agent import fit, interview, planner, review, sync
+from .agent import fit, interview, pipeline, planner, review, sync
 
 app = FastAPI(title="Ascent", version="0.1.0",
               description="A personal AI career agent: daily plan, application tracking, "
@@ -602,6 +602,20 @@ def export_all():
         return JSONResponse(body, headers={
             "Content-Disposition": f'attachment; filename="ascent-export-{stamp}.json"',
             "Cache-Control": "no-store"})
+    finally:
+        c.close()
+
+
+# ---------- pipeline health ----------
+
+@app.get("/api/pipeline")
+def pipeline_health(quiet_days: int = 14):
+    c = conn()
+    try:
+        try:
+            return pipeline.pipeline_summary(c, quiet_days=quiet_days)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
     finally:
         c.close()
 

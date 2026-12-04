@@ -75,6 +75,19 @@ A project by Sandeep Sagar
 <p>
   <img src="docs/screenshots/weekly-review.png" alt="Ascent - weekly review card with counts and focus suggestions, built from fictional sample data" width="360">
 </p>
+- **Pipeline health** — a card at the top of the Applications tab: how many
+  applications sit in each stage, the share that has heard back (of sent
+  applications, anything past "applied"; a rejection counts; hidden below 5
+  sent), and a "gone quiet" list. An application is flagged only when it is
+  still "applied", at least 14 days have passed since the applied date (or
+  the day it was saved), no interview round is logged for it, and no
+  future follow-up date is set. Each flag shows that rule with the days
+  counted. It is read-only, plain rules, and only as accurate as the
+  statuses you keep updated.
+
+<p>
+  <img src="docs/screenshots/pipeline.png" alt="Ascent - pipeline card with stage counts, heard-back share and two applications that went quiet, built from fictional sample data" width="360">
+</p>
 - **Backup export** — a button on the Profile tab downloads one JSON file
   with your profile, skills, projects, applications, interview rounds,
   tasks, practice answers, mock sessions, saved JD analyses and the agent

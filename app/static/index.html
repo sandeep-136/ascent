@@ -160,6 +160,8 @@
     nav button { padding: 7px 14px; font-size: 13.5px; }
   }
 .sync-note{margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(80,160,120,.15);border:1px solid rgba(80,160,120,.4);font-size:13.5px}
+.card{min-width:0}#app-list{overflow-x:auto}
+@media(max-width:520px){#app-list table{font-size:13px}#app-list td,#app-list th{padding:8px 4px}#app-list td.muted{font-size:12px}}
 .flash{animation:flash 2.2s ease-out}@keyframes flash{0%,40%{background:rgba(255,200,60,.45)}100%{background:transparent}}
 </style>
 </head>
@@ -267,6 +269,11 @@
     <label>Job description (paste full text)</label>
     <textarea id="app-jd" placeholder="Paste the job description here — it powers the fit analysis."></textarea>
     <div style="margin-top:12px"><button class="act" id="save-app">Save application</button></div>
+  </div>
+  <div class="card" id="pipe-card">
+    <h2>Pipeline</h2>
+    <p class="muted">Counted from your application statuses. Applications that look quiet are listed with the rule that flagged them.</p>
+    <div id="pipe-out"><div class="empty">Loading…</div></div>
   </div>
   <div class="card">
     <h2>Tracked applications</h2>
@@ -575,6 +582,7 @@ $("save-app").onclick = async () => {
 };
 
 async function loadApps() {
+  loadPipeline();
   const apps = await api("/api/applications");
   $("app-list").innerHTML = apps.length ? `<table>
     <tr><th>Company</th><th>Role</th><th>Status</th><th>Dates</th><th></th></tr>
@@ -587,6 +595,31 @@ async function loadApps() {
     : `<div class="empty">No applications yet. Add your first one above.</div>`;
   lockDynamic();
 }
+async function loadPipeline() {
+  let p;
+  try { p = await api("/api/pipeline"); } catch (e) { $("pipe-out").innerHTML = `<div class="empty">Could not load the pipeline.</div>`; return; }
+  if (p.empty) { $("pipe-out").innerHTML = `<div class="empty">Add an application and its stage shows up here.</div>`; return; }
+  const order = ["saved", "applied", "oa", "interview", "offer", "rejected", "withdrawn"];
+  const max = Math.max(1, ...order.map(k => p.stages[k] || 0));
+  const bars = order.filter(k => p.stages[k]).map(k => `
+    <div style="display:flex;align-items:center;gap:8px;margin:4px 0">
+      <span style="width:78px"><span class="status-pill status-${k}">${k}</span></span>
+      <span style="flex:1;background:#eef1ec;border-radius:6px;height:12px"><span style="display:block;height:12px;border-radius:6px;background:#0f7b6c;width:${Math.round(100 * p.stages[k] / max)}%"></span></span>
+      <b style="width:24px;text-align:right">${p.stages[k]}</b>
+    </div>`).join("");
+  const heard = p.heard_back_pct != null
+    ? `Heard back on ${p.heard_back} of ${p.sent} sent (${p.heard_back_pct}%). A rejection counts as hearing back.`
+    : esc(p.rate_note);
+  const quiet = p.quiet.length ? p.quiet.map(q => `
+    <div class="plan-item" id="quiet-${q.id}"><b>${esc(q.company)}, ${esc(q.role)}</b>
+      <div class="why">${esc(q.why)}</div>
+      <button class="ghost" onclick="openAppRow(${q.id})">Open application</button></div>`).join("")
+    : `<div class="empty">Nothing has gone quiet (still applied, ${p.quiet_days}+ days, no round, no future follow-up).</div>`;
+  $("pipe-out").innerHTML = `${bars}<div class="why" style="margin:8px 0">${heard}</div>
+    <h3 style="margin:12px 0 4px;font-size:15px">Gone quiet (${p.quiet.length})</h3>${quiet}`;
+}
+window.openAppRow = (id) => { const r = $("app-row-" + id); if (r) { r.scrollIntoView({block: "center", behavior: "smooth"}); r.classList.add("flash"); setTimeout(() => r.classList.remove("flash"), 2200); } };
+
 window.delApp = async (id) => { if (confirm("Delete this application?")) { await api(`/api/applications/${id}`, {method: "DELETE"}); loadApps(); } };
 
 /* INTERVIEW ROUNDS */

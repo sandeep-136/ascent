@@ -35,3 +35,11 @@ def test_skipping_a_task_records_when_it_was_closed():
     tid = client.post("/api/tasks", json={"title": "Tidy notes"}).json()["id"]
     assert client.post(f"/api/tasks/{tid}/skip").status_code == 200
     assert client.get("/api/review").json()["tasks"]["skipped"] >= 1
+
+
+def test_pipeline_endpoint_shape_and_bounds():
+    r = client.get("/api/pipeline")
+    assert r.status_code == 200
+    body = r.json()
+    assert {"stages", "quiet", "heard_back_pct", "empty"} <= set(body)
+    assert client.get("/api/pipeline?quiet_days=1").status_code == 400
