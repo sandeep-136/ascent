@@ -278,6 +278,9 @@
   <div class="card">
     <h2>Tracked applications</h2>
     <div id="app-list"></div>
+    <div style="margin-top:12px"><button class="ghost" id="ics-btn">Download dates (.ics)</button>
+      <span class="why" id="ics-msg"></span>
+      <div class="why">Upcoming deadlines, follow-up dates and rounds, for your phone or Google Calendar. Past dates and closed applications are left out.</div></div>
   </div>
   <div class="card">
     <h2>Interview rounds</h2>
@@ -996,6 +999,21 @@ async function loadReview() {
     <div style="margin-top:10px">${r.focus.length ? r.focus.map(f => `
       <div class="plan-item"><b>${esc(f.text)}</b><div class="why">${esc(f.why)}</div></div>`).join("") : `<div class="empty">No flags this week.</div>`}</div>`;
 }
+
+/* CALENDAR */
+$("ics-btn").onclick = async () => {
+  $("ics-msg").textContent = " Preparing…";
+  try {
+    const r = await fetch("/api/calendar.ics", {headers: {"X-Ascent-Client": "1"}});
+    if (!r.ok) throw new Error(r.status);
+    const blob = await r.blob(), n = r.headers.get("X-Event-Count");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "ascent-dates.ics";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    $("ics-msg").textContent = n === "0" ? " Nothing upcoming to add." : ` Saved ${n} event${n === "1" ? "" : "s"}.`;
+  } catch (e) { $("ics-msg").textContent = " Could not create the file."; }
+};
 
 /* EXPORT */
 $("export-btn").onclick = async () => {

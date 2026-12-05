@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, db, export
+from . import auth, calendar_ics, db, export
 from .agent import fit, interview, pipeline, planner, review, sync
 
 app = FastAPI(title="Ascent", version="0.1.0",
@@ -602,6 +602,20 @@ def export_all():
         return JSONResponse(body, headers={
             "Content-Disposition": f'attachment; filename="ascent-export-{stamp}.json"',
             "Cache-Control": "no-store"})
+    finally:
+        c.close()
+
+
+# ---------- calendar ----------
+
+@app.get("/api/calendar.ics")
+def calendar_file():
+    c = conn()
+    try:
+        text, n = calendar_ics.build(c)
+        return Response(text, media_type="text/calendar; charset=utf-8", headers={
+            "Content-Disposition": 'attachment; filename="ascent-dates.ics"',
+            "X-Event-Count": str(n), "Cache-Control": "no-store"})
     finally:
         c.close()
 

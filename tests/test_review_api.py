@@ -43,3 +43,12 @@ def test_pipeline_endpoint_shape_and_bounds():
     body = r.json()
     assert {"stages", "quiet", "heard_back_pct", "empty"} <= set(body)
     assert client.get("/api/pipeline?quiet_days=1").status_code == 400
+
+
+def test_calendar_endpoint_headers_and_body():
+    r = client.get("/api/calendar.ics")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("text/calendar")
+    assert "ascent-dates.ics" in r.headers["content-disposition"]
+    assert r.headers["x-event-count"].isdigit()
+    assert r.text.startswith("BEGIN:VCALENDAR") and r.text.rstrip().endswith("END:VCALENDAR")

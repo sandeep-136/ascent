@@ -88,6 +88,19 @@ A project by Sandeep Sagar
 <p>
   <img src="docs/screenshots/pipeline.png" alt="Ascent - pipeline card with stage counts, heard-back share and two applications that went quiet, built from fictional sample data" width="360">
 </p>
+- **Calendar export** — a button under the application list downloads a
+  standard `.ics` file with your upcoming application deadlines, follow-up
+  dates (all-day events) and upcoming interview rounds (one-hour events at
+  the clock time you entered). Past dates, closed applications (offer,
+  rejected, withdrawn) and rounds that are done or cancelled are left out.
+  Each event has a stable ID, so importing the file again normally updates
+  events instead of duplicating them, though that depends on the calendar
+  app. It is read-only and needs your login. It is a file download, not a
+  live subscription.
+
+<p>
+  <img src="docs/screenshots/calendar-export.png" alt="Ascent - Download dates (.ics) button under the application list, built from fictional sample data" width="360">
+</p>
 - **Backup export** — a button on the Profile tab downloads one JSON file
   with your profile, skills, projects, applications, interview rounds,
   tasks, practice answers, mock sessions, saved JD analyses and the agent
