@@ -1,6 +1,109 @@
 {
-  "cases": 12,
-  "top_k": 5,
-  "retrieval_hit_rate": 1.0,
-  "llm_eval_ran": false
+  "fixture_notice": "Ascent evaluations - run with: python evals/run_evals.py",
+  "annotation_notes": [
+    "2026-11-24: Initial labels under-specified skills that the text genuinely mentions. Corrected after inspecting each false positive: backend-intern mentions 'REST APIs' (REST API), ml-intern mentions 'model fine-tuning' (Fine-tuning), fullstack-sde mentions 'GitHub Actions', 'S3' and 'Lambda' explicitly. All are true mentions, so the expected_skills lists were completed rather than the extractor changed for these.",
+    "2026-11-24: Lexicon bugs fixed in the same pass (reported separately): duplicate canonical 'REST APIs' entry merged into 'REST API', and missing canonical entries added for spaCy and Full Stack.",
+    "Cases marked held_out were written after the lexicon fixes and are kept apart in the eval report.",
+    "2026-12-01: fullstack-sde previously expected 'GitHub' because the matcher reported it inside 'GitHub Actions'. The text never mentions GitHub on its own, so the label was removed after the matcher began dropping a skill that sits inside a longer skill phrase. This changed a label after seeing matcher output, so it is listed here."
+  ],
+  "extraction": {
+    "main": {
+      "cases": 3,
+      "tp": 28,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "held_out": {
+      "cases": 2,
+      "tp": 17,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "total": {
+      "cases": 5,
+      "tp": 45,
+      "fp": 0,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0
+    }
+  },
+  "extraction_v2_ambiguous_words": {
+    "current": {
+      "cases": 10,
+      "tp": 44,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.978,
+      "recall": 1.0
+    },
+    "remaining_errors": {
+      "express-render-verbs": {
+        "false_positives": [
+          "Leadership"
+        ],
+        "missed": []
+      }
+    },
+    "first_run_before_fixes": {
+      "cases": 10,
+      "tp": 42,
+      "fp": 11,
+      "fn": 2,
+      "precision": 0.792,
+      "recall": 0.955
+    }
+  },
+  "extraction_v3_collisions_and_formatting": {
+    "current": {
+      "cases": 12,
+      "tp": 51,
+      "fp": 1,
+      "fn": 0,
+      "precision": 0.981,
+      "recall": 1.0
+    },
+    "remaining_errors": {
+      "oracle-company": {
+        "false_positives": [
+          "Oracle"
+        ],
+        "missed": []
+      }
+    },
+    "first_run_before_fixes": {
+      "cases": 12,
+      "tp": 49,
+      "fp": 5,
+      "fn": 2,
+      "precision": 0.907,
+      "recall": 0.961
+    }
+  },
+  "planner": {
+    "order": [
+      "interview_prep",
+      "application",
+      "followup"
+    ],
+    "ordering_correct": true
+  },
+  "fit": {
+    "matched_ok": true,
+    "missing_ok": true,
+    "similarity_present": true,
+    "matched": [
+      "Python",
+      "React"
+    ],
+    "missing": [
+      "FastAPI",
+      "Kubernetes",
+      "Terraform"
+    ]
+  }
 }

@@ -48,3 +48,27 @@ def test_shorter_skill_inside_longer_phrase_is_not_double_counted():
 def test_shorter_skill_still_counts_when_it_stands_alone_too():
     got = found("Use GitHub for reviews and GitHub Actions for builds")
     assert {"GitHub", "GitHub Actions"} <= got
+
+
+def _skills(text):
+    from app.nlp import skills
+    return set(skills.flat_skills(skills.extract_skills(text)))
+
+
+def test_lambda_function_in_python_is_not_aws_lambda():
+    assert _skills("lambda functions and list comprehensions in Python") == {"Python"}
+    assert "Lambda" in _skills("Deploy AWS Lambda behind API Gateway")
+
+
+def test_versioned_html_and_css_count():
+    assert {"HTML", "CSS"} <= _skills("HTML5 and CSS3 layouts")
+
+
+def test_c_level_and_vitamin_c_are_not_the_c_language():
+    assert "C" not in _skills("present to C-level executives, the C suite and Vitamin C")
+    assert "C" in _skills("firmware in C and C++")
+
+
+def test_not_required_phrase_drops_named_skills_but_not_later_ones():
+    assert _skills("No Java or C# experience needed. We use Kotlin.") == {"Kotlin"}
+    assert "Python" in _skills("No degree required, Python experience needed.")

@@ -16,6 +16,10 @@ precision 0.792 / recall 0.955; real bugs found were fixed and the rest is
 listed in the report as remaining errors. Its pass gate is deliberately looser
 (see main) to leave room for judgment calls.
 
+A third set (jd_fixtures_v3.json, 12 cases) mixes ordinary-word collisions
+(excel, spark, rails, lambda, swift, mocha, C-level, Oracle) with formatting
+variety (version numbers, slash lists, "no X experience needed").
+
 Fixture limits for the first set, stated plainly: 5 hand-labeled cases total. 3 were written
 before the lexicon fixes and their annotations were completed after false
 positives were inspected; 2 were added after the fixes and are reported
@@ -39,6 +43,7 @@ from app.nlp import skills as skill_lex
 
 FIXTURE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jd_fixtures.json")
 FIXTURE_V2_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jd_fixtures_v2.json")
+FIXTURE_V3_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jd_fixtures_v3.json")
 
 
 def fresh_conn():
@@ -71,14 +76,15 @@ def eval_extraction(fixture_doc):
     return {"main": main, "held_out": held, "total": total}
 
 
-def eval_extraction_v2():
+def eval_extraction_v2(path=None):
     """Ambiguous-word set (Go, R, Express, Render, Spring, REST, ml ...).
 
     Written blind, then the matcher was fixed where the misses were real bugs.
     first_run_before_fixes is stored in the fixture file and shown here next
-    to the current score. Remaining errors are listed, not hidden.
+    to the current score. Remaining errors are listed, not hidden. The same
+    function scores the v3 set (ordinary-word collisions and formatting).
     """
-    with open(FIXTURE_V2_PATH, encoding="utf-8") as fh:
+    with open(path or FIXTURE_V2_PATH, encoding="utf-8") as fh:
         doc = json.load(fh)
     score = _score(doc["cases"])
     errors = {}
@@ -141,6 +147,7 @@ def main():
         "annotation_notes": fixtures.get("annotation_notes", []),
         "extraction": eval_extraction(fixtures),
         "extraction_v2_ambiguous_words": eval_extraction_v2(),
+        "extraction_v3_collisions_and_formatting": eval_extraction_v2(FIXTURE_V3_PATH),
         "planner": eval_planner_ordering(),
         "fit": eval_fit_separation(),
     }
@@ -149,6 +156,8 @@ def main():
           and results["extraction"]["total"]["recall"] >= 0.9
           and results["extraction_v2_ambiguous_words"]["current"]["precision"] >= 0.9
           and results["extraction_v2_ambiguous_words"]["current"]["recall"] >= 0.95
+          and results["extraction_v3_collisions_and_formatting"]["current"]["precision"] >= 0.95
+          and results["extraction_v3_collisions_and_formatting"]["current"]["recall"] >= 0.95
           and results["planner"]["ordering_correct"]
           and results["fit"]["matched_ok"] and results["fit"]["missing_ok"])
     sys.exit(0 if ok else 1)

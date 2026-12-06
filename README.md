@@ -216,8 +216,8 @@ on a free web-service tier such as Render.
 ## Tests and evaluations
 
 ```bash
-python -m pytest tests/ -q     # 72 tests: planner, fit, interview, skill matcher, privacy guard, API, LLM flow
-python evals/run_evals.py      # extraction (2 sets) / planner-ordering / fit fixtures
+python -m pytest tests/ -q     # 114 tests: planner, fit, interview, skill matcher, privacy guard, API, LLM flow
+python evals/run_evals.py      # extraction (3 sets) / planner-ordering / fit fixtures
 ```
 
 The eval harness measures JD skill extraction (precision/recall against
@@ -242,6 +242,21 @@ One false positive remains and is listed in the report rather than hidden:
 longer skill phrase ("GitHub" inside "GitHub Actions"); that also meant
 removing one label from the first set, noted in its annotation_notes. Same author as the matcher, so this is still a development
 guard, not an independent validation.
+
+A third set (`evals/jd_fixtures_v3.json`, 12 cases) was written on 2026-12-06
+before running the matcher. It mixes ordinary-word collisions (excel, spark,
+rails, lambda, swift, mocha, "C-level", Oracle) with formatting variety
+(version numbers, slash lists, "no X experience needed"). First run before
+any fix: precision 0.907, recall 0.961 (5 false positives, 2 misses). Four
+causes were fixed with tests: "lambda functions" in Python read as AWS Lambda
+(Lambda now needs its capitalised spelling), HTML5 and CSS3 were missed,
+"C-level" and "Vitamin C" read as the C language, and skills inside "No Java
+or C# experience needed" were counted. After the fixes: precision 0.981,
+recall 1.0. One error stays listed in the report: Oracle as a company name
+reads as the database, because telling them apart needs context the phrase
+matcher does not use. The "no X experience" rule is deliberately narrow (it
+stops at commas and sentence ends), so other phrasings of negation are not
+handled. Same author as the matcher, so this is still a development guard.
 
 ## Project layout
 

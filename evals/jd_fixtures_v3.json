@@ -1,0 +1,148 @@
+{
+  "notes": [
+    "Blind set v3, written 2026-12-06 before running the matcher on it. Labels follow one rule: a skill is expected only if the text uses the word as a technology or skill, not as an ordinary word, a company or a person's phrase.",
+    "Cases mix ordinary-English collisions (excel, spark, rails, lambda, swift, mocha, C-level, Oracle) with formatting variety (version numbers, slash lists, negation).",
+    "Same author as the matcher, so this is a development guard, not independent validation.",
+    "First run before any fix: precision 0.907, recall 0.961 (5 false positives, 2 misses). Four were fixed in the matcher with tests in tests/test_skill_ambiguity.py. 'Oracle' as a company name is left as a known error: telling a company from the database needs context the phrase matcher does not use."
+  ],
+  "cases": [
+    {
+      "id": "excel-verb",
+      "jd": "Candidates who excel in a fast-paced environment and can work independently. You will build monthly reports in Excel and query data with SQL.",
+      "expected_skills": [
+        "Excel",
+        "SQL"
+      ]
+    },
+    {
+      "id": "spark-noun",
+      "jd": "We look for a spark of curiosity and a love of puzzles. Day to day you will write PySpark jobs and Spark SQL on a Hadoop cluster.",
+      "expected_skills": [
+        "PySpark",
+        "Spark",
+        "Hadoop",
+        "SQL"
+      ]
+    },
+    {
+      "id": "rails-guard",
+      "jd": "Our guard rails keep deploys safe: code review and CI/CD on every merge. The product is a Ruby on Rails app with PostgreSQL.",
+      "expected_skills": [
+        "Code Review",
+        "CI/CD",
+        "Ruby",
+        "Rails",
+        "PostgreSQL"
+      ]
+    },
+    {
+      "id": "lambda-python",
+      "jd": "Write small lambda functions and list comprehensions in Python for data cleaning. No cloud experience needed.",
+      "expected_skills": [
+        "Python"
+      ]
+    },
+    {
+      "id": "lambda-aws",
+      "jd": "Deploy AWS Lambda functions behind API Gateway, with S3 triggers and Terraform for infrastructure.",
+      "expected_skills": [
+        "AWS",
+        "Lambda",
+        "S3",
+        "Terraform"
+      ]
+    },
+    {
+      "id": "versions-slash",
+      "jd": "Stack: Python 3.11, React 18, HTML5/CSS3, Node.js 20 and C/C++ for the firmware team. Containers with Docker.",
+      "expected_skills": [
+        "Python",
+        "React",
+        "HTML",
+        "CSS",
+        "Node.js",
+        "C",
+        "C++",
+        "Docker"
+      ]
+    },
+    {
+      "id": "c-level",
+      "jd": "You will present to C-level executives and the board each quarter. Vitamin C is not required. Strong Communication and Leadership matter. Experience with Tableau is a plus.",
+      "expected_skills": [
+        "Communication",
+        "Leadership",
+        "Tableau"
+      ]
+    },
+    {
+      "id": "oracle-company",
+      "jd": "Our client is Oracle, and we place analysts on their cloud team. Skills: SQL, Excel, and dashboards in Looker.",
+      "expected_skills": [
+        "SQL",
+        "Excel",
+        "Looker"
+      ]
+    },
+    {
+      "id": "negation",
+      "jd": "No Java or C# experience needed. We use Kotlin and Swift for mobile apps, and Firebase for the backend.",
+      "expected_skills": [
+        "Kotlin",
+        "Swift",
+        "Firebase"
+      ]
+    },
+    {
+      "id": "java-js",
+      "jd": "Frontend work in JavaScript and TypeScript, with a Java service behind it. Jest for tests, Git and GitHub for source control.",
+      "expected_skills": [
+        "JavaScript",
+        "TypeScript",
+        "Java",
+        "Jest",
+        "Git",
+        "GitHub"
+      ]
+    },
+    {
+      "id": "ml-list",
+      "jd": "Machine Learning intern: PyTorch, scikit-learn, Pandas and NumPy. Familiarity with Transformers, Hugging Face and RAG pipelines. Experiment tracking in MLflow.",
+      "expected_skills": [
+        "Machine Learning",
+        "PyTorch",
+        "scikit-learn",
+        "Pandas",
+        "NumPy",
+        "Transformers",
+        "Hugging Face",
+        "RAG",
+        "MLflow"
+      ]
+    },
+    {
+      "id": "swift-adj",
+      "jd": "We expect a swift response to customer questions. You will test the checkout flow with Cypress and Postman, and mocha is not our coffee, it is a test runner we use.",
+      "expected_skills": [
+        "Cypress",
+        "Postman",
+        "Mocha"
+      ]
+    }
+  ],
+  "first_run_before_fixes": {
+    "cases": 12,
+    "tp": 49,
+    "fp": 5,
+    "fn": 2,
+    "precision": 0.907,
+    "recall": 0.961,
+    "errors": {
+      "lambda-python": "Lambda read from 'lambda functions' in Python",
+      "versions-slash": "HTML5 and CSS3 missed",
+      "c-level": "C read from 'C-level' and 'Vitamin C'",
+      "oracle-company": "Oracle read as the database when it is a company",
+      "negation": "Java and C# read from 'No Java or C# experience needed'"
+    }
+  }
+}

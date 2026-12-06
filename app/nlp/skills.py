@@ -100,23 +100,31 @@ ALIASES = {
 # They only count as a skill in their exact technical spelling, so "go through
 # the logs", "express ideas", "500 ml" or "the rest of the team" are not skills.
 CASE_SENSITIVE = {
-    "Go", "Rust", "Swift", "Spring", "Express", "Render", "R", "C",
+    "Go", "Rust", "Swift", "Spring", "Express", "Render", "R", "C", "Lambda",
 }
 CASE_SENSITIVE_ALIASES = {
     "REST": "REST API", "Node": "Node.js", "ML": "Machine Learning",
     "JS": "JavaScript", "TS": "TypeScript",
 }
 # "Spring" is not a skill before semester/term words, and "R" is not one in "R&D".
-NEGATIVE_AFTER = {"Spring", "R"}
+NEGATIVE_AFTER = {"Spring", "R", "C"}
+# HTML5 and CSS3 are the same skills with a version digit.
+VERSIONED = {"HTML", "CSS"}
 
 _WORD = r"(?<![A-Za-z0-9+#.]){}(?![A-Za-z0-9+#])"
 
 
 def _compile(phrase: str, exact_case: bool = False) -> re.Pattern:
     pattern = _WORD.format(re.escape(phrase))
+    if phrase in VERSIONED:
+        pattern = r"(?<![A-Za-z0-9+#.])" + re.escape(phrase) + r"\d?(?![A-Za-z0-9+#])"
     if phrase in NEGATIVE_AFTER:
-        pattern += (r"(?!\s+(?:semester|term|season|break|cohort|intake|batch))"
-                    if phrase == "Spring" else r"(?!\s*&)")
+        if phrase == "Spring":
+            pattern += r"(?!\s+(?:semester|term|season|break|cohort|intake|batch))"
+        elif phrase == "R":
+            pattern += r"(?!\s*&)"
+        else:  # "C-level", "C suite", "Vitamin C"
+            pattern = r"(?<!Vitamin )" + pattern + r"(?![-\s]*(?:level|suite))"
     return re.compile(pattern, 0 if exact_case else re.IGNORECASE)
 
 
@@ -132,6 +140,14 @@ for alias, canonical in CASE_SENSITIVE_ALIASES.items():
 _GROUP_OF = {skill: group for group, skills in SKILL_GROUPS.items() for skill in skills}
 
 
+# "No Java or C# experience needed": the skills named inside are not asked for.
+# The span stops at commas and sentence ends so "No degree required, Python
+# experience needed" still reports Python.
+_NOT_REQUIRED = re.compile(
+    r"\b(?:no|without)\b[^.;,!?\n]{0,80}?\b(?:experience|knowledge|background)\b"
+    r"(?:\s+(?:is\s+|are\s+)?(?:needed|required|necessary|expected))?", re.IGNORECASE)
+
+
 def extract_skills(text: str) -> dict[str, list[str]]:
     """Return {group: [skills]} found in the text, deduped, in lexicon order.
 
@@ -140,6 +156,7 @@ def extract_skills(text: str) -> dict[str, list[str]]:
     Boot" does not also report "Spring". The shorter skill still counts when
     it appears on its own elsewhere in the text.
     """
+    text = _NOT_REQUIRED.sub(" ", text)
     spans = []  # (canonical, start, end)
     for canonical, pattern in _PATTERNS:
         for m in pattern.finditer(text):
