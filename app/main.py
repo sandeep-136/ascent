@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import auth, calendar_ics, db, export
-from .agent import fit, interview, pipeline, planner, review, sync
+from .agent import crunch, fit, interview, pipeline, planner, review, sync
 
 app = FastAPI(title="Ascent", version="0.1.0",
               description="A personal AI career agent: daily plan, application tracking, "
@@ -628,6 +628,18 @@ def pipeline_health(quiet_days: int = 14):
     try:
         try:
             return pipeline.pipeline_summary(c, quiet_days=quiet_days)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+    finally:
+        c.close()
+
+
+@app.get("/api/crunch")
+def crowded_days(window_days: int = 14):
+    c = conn()
+    try:
+        try:
+            return crunch.crunch(c, window_days=window_days)
         except ValueError as e:
             raise HTTPException(400, str(e))
     finally:

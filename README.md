@@ -88,6 +88,17 @@ A project by Sandeep Sagar
 <p>
   <img src="docs/screenshots/pipeline.png" alt="Ascent - pipeline card with stage counts, heard-back share and two applications that went quiet, built from fictional sample data" width="360">
 </p>
+- **Crowded days** — under the pipeline on the Applications tab: dates in the
+  next 14 days where two or more deadlines or upcoming interview rounds land
+  together (crowded day), or three or more across two back-to-back dates (busy
+  stretch). Each flag lists the items. Closed applications, finished rounds
+  and follow-up dates are not counted, since follow-ups are soft reminders.
+  A busy stretch can repeat items from a crowded day it contains. Rules only,
+  no model.
+
+<p>
+  <img src="docs/screenshots/crowded-days.png" alt="Ascent - crowded days under the pipeline, built from fictional sample data" width="360">
+</p>
 - **Calendar export** — a button under the application list downloads a
   standard `.ics` file with your upcoming application deadlines, follow-up
   dates (all-day events) and upcoming interview rounds (one-hour events at
@@ -216,7 +227,7 @@ on a free web-service tier such as Render.
 ## Tests and evaluations
 
 ```bash
-python -m pytest tests/ -q     # 114 tests: planner, fit, interview, skill matcher, privacy guard, API, LLM flow
+python -m pytest tests/ -q     # 123 tests: planner, fit, interview, skill matcher, privacy guard, API, LLM flow
 python evals/run_evals.py      # extraction (3 sets) / planner-ordering / fit fixtures
 ```
 

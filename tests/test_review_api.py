@@ -52,3 +52,15 @@ def test_calendar_endpoint_headers_and_body():
     assert "ascent-dates.ics" in r.headers["content-disposition"]
     assert r.headers["x-event-count"].isdigit()
     assert r.text.startswith("BEGIN:VCALENDAR") and r.text.rstrip().endswith("END:VCALENDAR")
+
+
+def test_crunch_endpoint_finds_two_deadlines_on_one_day_and_validates():
+    import datetime as dt
+    day = (dt.date.today() + dt.timedelta(days=5)).isoformat()
+    for name in ("Crunch One", "Crunch Two"):
+        r = client.post("/api/applications", json={"company": name, "role": "Intern", "status": "applied", "deadline": day})
+        assert r.status_code in (200, 201)
+    body = client.get("/api/crunch").json()
+    hit = [f for f in body["flags"] if f["start"] == day and f["type"] == "crowded_day"]
+    assert hit and hit[0]["count"] >= 2
+    assert client.get("/api/crunch?window_days=1").status_code == 400

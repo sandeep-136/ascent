@@ -274,6 +274,8 @@
     <h2>Pipeline</h2>
     <p class="muted">Counted from your application statuses. Applications that look quiet are listed with the rule that flagged them.</p>
     <div id="pipe-out"><div class="empty">Loading…</div></div>
+    <h3 style="margin:14px 0 4px;font-size:15px">Crowded days (next 14 days)</h3>
+    <div id="crunch-out"><div class="empty">Loading…</div></div>
   </div>
   <div class="card">
     <h2>Tracked applications</h2>
@@ -598,7 +600,17 @@ async function loadApps() {
     : `<div class="empty">No applications yet. Add your first one above.</div>`;
   lockDynamic();
 }
+async function loadCrunch() {
+  let c;
+  try { c = await api("/api/crunch"); } catch (e) { $("crunch-out").innerHTML = `<div class="empty">Could not load.</div>`; return; }
+  $("crunch-out").innerHTML = c.flags.length ? c.flags.map(f => `
+    <div class="plan-item crunch-item"><b>${f.type === "crowded_day" ? "Crowded day" : "Busy stretch"}: ${esc(f.start)}${f.end !== f.start ? " to " + esc(f.end) : ""}</b>
+      <div class="why">${esc(f.why)}</div>
+      <ul class="why" style="margin:4px 0 0;padding-left:18px">${f.items.map(i => `<li>${esc(i.label)}</li>`).join("")}</ul></div>`).join("")
+    : `<div class="empty">${c.dated_items ? "Nothing is crowded. " + c.dated_items + " dated item(s) in the next " + c.window_days + " days, none stacked." : "No deadlines or upcoming rounds in the next " + c.window_days + " days."}</div>`;
+}
 async function loadPipeline() {
+  loadCrunch();
   let p;
   try { p = await api("/api/pipeline"); } catch (e) { $("pipe-out").innerHTML = `<div class="empty">Could not load the pipeline.</div>`; return; }
   if (p.empty) { $("pipe-out").innerHTML = `<div class="empty">Add an application and its stage shows up here.</div>`; return; }
