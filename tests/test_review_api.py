@@ -64,3 +64,9 @@ def test_crunch_endpoint_finds_two_deadlines_on_one_day_and_validates():
     hit = [f for f in body["flags"] if f["start"] == day and f["type"] == "crowded_day"]
     assert hit and hit[0]["count"] >= 2
     assert client.get("/api/crunch?window_days=1").status_code == 400
+
+
+def test_prep_endpoint_shape_and_validation():
+    r = client.get("/api/prep")
+    assert r.status_code == 200 and set(r.json()) == {"window_days", "lookback_days", "rounds", "none_logged"}
+    assert client.get("/api/prep?window_days=2").status_code == 400

@@ -99,6 +99,17 @@ A project by Sandeep Sagar
 <p>
   <img src="docs/screenshots/crowded-days.png" alt="Ascent - crowded days under the pipeline, built from fictional sample data" width="360">
 </p>
+- **Practice before upcoming rounds** — under the crowded days on the
+  Applications tab: for each upcoming round in the next 14 days, how many
+  practice answers you logged in the topics that kind of round usually covers
+  (technical: Python, SQL, DSA, web, ML, CS; OA: DSA, SQL, Python; HR:
+  behavioral, project; phone and other: all), over the last 30 days, with the
+  least practiced topic named. "None logged" only means none logged in this
+  app. It is a count, not a readiness score.
+
+<p>
+  <img src="docs/screenshots/prep-coverage.png" alt="Ascent - practice answers logged per topic before each upcoming round" width="360">
+</p>
 - **Calendar export** — a button under the application list downloads a
   standard `.ics` file with your upcoming application deadlines, follow-up
   dates (all-day events) and upcoming interview rounds (one-hour events at
@@ -227,7 +238,7 @@ on a free web-service tier such as Render.
 ## Tests and evaluations
 
 ```bash
-python -m pytest tests/ -q     # 123 tests: planner, fit, interview, skill matcher, privacy guard, API, LLM flow
+python -m pytest tests/ -q     # 131 tests: planner, fit, interview, skill matcher, privacy guard, API, LLM flow
 python evals/run_evals.py      # extraction (3 sets) / planner-ordering / fit fixtures
 ```
 

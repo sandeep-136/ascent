@@ -276,6 +276,8 @@
     <div id="pipe-out"><div class="empty">Loading…</div></div>
     <h3 style="margin:14px 0 4px;font-size:15px">Crowded days (next 14 days)</h3>
     <div id="crunch-out"><div class="empty">Loading…</div></div>
+    <h3 style="margin:14px 0 4px;font-size:15px">Practice before upcoming rounds</h3>
+    <div id="prep-out"><div class="empty">Loading…</div></div>
   </div>
   <div class="card">
     <h2>Tracked applications</h2>
@@ -609,8 +611,17 @@ async function loadCrunch() {
       <ul class="why" style="margin:4px 0 0;padding-left:18px">${f.items.map(i => `<li>${esc(i.label)}</li>`).join("")}</ul></div>`).join("")
     : `<div class="empty">${c.dated_items ? "Nothing is crowded. " + c.dated_items + " dated item(s) in the next " + c.window_days + " days, none stacked." : "No deadlines or upcoming rounds in the next " + c.window_days + " days."}</div>`;
 }
+async function loadPrep() {
+  let c;
+  try { c = await api("/api/prep"); } catch (e) { $("prep-out").innerHTML = `<div class="empty">Could not load.</div>`; return; }
+  $("prep-out").innerHTML = c.rounds.length ? c.rounds.map(r => `
+    <div class="plan-item crunch-item"><b>${esc(r.company || "Round")}, ${esc(r.kind)} · ${esc(r.date)} (${r.days_until === 0 ? "today" : "in " + r.days_until + "d"})</b>
+      <div class="why">${esc(r.note)}${r.none_logged && r.least_practiced ? "" : r.least_practiced ? " Least practiced here: " + esc(r.least_practiced) + "." : ""}</div>
+      <div class="why" style="margin-top:4px">${r.topics.map(t => esc(t.topic) + " " + t.answers).join(" · ")}</div></div>`).join("")
+    : `<div class="empty">No upcoming rounds in the next ${c.window_days} days.</div>`;
+}
 async function loadPipeline() {
-  loadCrunch();
+  loadCrunch(); loadPrep();
   let p;
   try { p = await api("/api/pipeline"); } catch (e) { $("pipe-out").innerHTML = `<div class="empty">Could not load the pipeline.</div>`; return; }
   if (p.empty) { $("pipe-out").innerHTML = `<div class="empty">Add an application and its stage shows up here.</div>`; return; }
