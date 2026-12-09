@@ -498,6 +498,7 @@ def fit_detail(analysis_id: int):
         row["extracted"] = json.loads(row["extracted"] or "{}")
         for k in ("matched", "missing", "suggestions"):
             row[k] = json.loads(row[k] or "[]")
+        row["priority"] = row["extracted"].get("skill_priority", {})
         return row
     finally:
         c.close()

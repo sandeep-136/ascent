@@ -1,0 +1,139 @@
+{
+  "notes": [
+    "Blind set v4, written 2026-12-09 before the priority pass was run on it. It scores one thing: must-have vs nice-to-have for each skill a JD asks for.",
+    "Every case is a realistic posting fragment. Labels follow one rule: a skill is must-have unless the text marks it as optional, preferred, a bonus, or under a heading that does.",
+    "Written by the same person who wrote the rules, so this is a development guard, not independent validation.",
+    "2026-12-09, first run before any change: 44/45 labelled skills correct (accuracy 0.978), nice precision 1.0, nice recall 1.0. The one miss was not a wrong label but a wrong key: the case asked for 'Spring' while the extractor reports the canonical 'Spring Boot', so the key was corrected to match the extractor's vocabulary. No rule was changed after seeing this set."
+  ],
+  "cases": [
+    {
+      "id": "heading-split",
+      "jd": "Requirements:\n- Strong Python and SQL\n- 2+ years of experience with Docker\n\nNice to have:\n- Kubernetes\n- Terraform\n\nYou will build data pipelines with a small team.",
+      "expected": {
+        "Python": "must",
+        "SQL": "must",
+        "Docker": "must",
+        "Kubernetes": "nice",
+        "Terraform": "nice"
+      }
+    },
+    {
+      "id": "inline-plus",
+      "jd": "We are hiring a backend intern. Python is required for the service work, and React is a plus for the dashboard.",
+      "expected": {
+        "Python": "must",
+        "React": "nice"
+      }
+    },
+    {
+      "id": "familiarity-preferred",
+      "jd": "Day to day you will write Go services and query PostgreSQL. Familiarity with AWS is preferred but not required.",
+      "expected": {
+        "Go": "must",
+        "PostgreSQL": "must",
+        "AWS": "nice"
+      }
+    },
+    {
+      "id": "years-experience",
+      "jd": "2+ years of experience with Java and Spring Boot. Exposure to Kafka would help.",
+      "expected": {
+        "Java": "must",
+        "Spring Boot": "must",
+        "Kafka": "nice"
+      }
+    },
+    {
+      "id": "must-have-label",
+      "jd": "Must have: TypeScript, Node.js and REST APIs.\nGood to have: GraphQL and Redis.",
+      "expected": {
+        "TypeScript": "must",
+        "Node.js": "must",
+        "REST API": "must",
+        "GraphQL": "nice",
+        "Redis": "nice"
+      }
+    },
+    {
+      "id": "no-cues",
+      "jd": "You will build dashboards in React, write SQL against PostgreSQL and deploy with Docker on a small team.",
+      "expected": {
+        "React": "must",
+        "SQL": "must",
+        "PostgreSQL": "must",
+        "Docker": "must"
+      }
+    },
+    {
+      "id": "bonus-points",
+      "jd": "Required skills are C++ and Linux. Bonus points for OpenCV experience on embedded boards.",
+      "expected": {
+        "C++": "must",
+        "Linux": "must",
+        "OpenCV": "nice"
+      }
+    },
+    {
+      "id": "would-be-great",
+      "jd": "You will own the FastAPI backend and its PostgreSQL schema. It would be great if you have Terraform experience too.",
+      "expected": {
+        "FastAPI": "must",
+        "PostgreSQL": "must",
+        "Terraform": "nice"
+      }
+    },
+    {
+      "id": "preferred-quals-heading",
+      "jd": "Minimum qualifications:\n- Python\n- Pandas\n\nPreferred qualifications:\n- PyTorch\n- MLflow\n",
+      "expected": {
+        "Python": "must",
+        "Pandas": "must",
+        "PyTorch": "nice",
+        "MLflow": "nice"
+      }
+    },
+    {
+      "id": "at-least-one",
+      "jd": "Candidates should have at least one of Tableau or Power BI, plus strong SQL.",
+      "expected": {
+        "Tableau": "must",
+        "Power BI": "must",
+        "SQL": "must"
+      }
+    },
+    {
+      "id": "optional-word",
+      "jd": "The role is Python first. Optional: Kubernetes, since the platform team handles deploys.",
+      "expected": {
+        "Python": "must",
+        "Kubernetes": "nice"
+      }
+    },
+    {
+      "id": "twice-must-wins",
+      "jd": "Docker is a plus for the packaging work. Later: you will also need Docker for the build pipeline, so Docker knowledge is required.",
+      "expected": {
+        "Docker": "must"
+      }
+    },
+    {
+      "id": "advantage-heading",
+      "jd": "What you need:\n- JavaScript and CSS\n- Git\n\nAdded advantage:\n- Figma\n",
+      "expected": {
+        "JavaScript": "must",
+        "CSS": "must",
+        "Git": "must",
+        "Figma": "nice"
+      }
+    },
+    {
+      "id": "mixed-sentence",
+      "jd": "Strong Python required; Java is nice to have; SQL experience with reporting tools is required.",
+      "expected": {
+        "Python": "must",
+        "Java": "nice",
+        "SQL": "must"
+      }
+    }
+  ]
+}

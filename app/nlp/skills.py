@@ -148,6 +148,32 @@ _NOT_REQUIRED = re.compile(
     r"(?:\s+(?:is\s+|are\s+)?(?:needed|required|necessary|expected))?", re.IGNORECASE)
 
 
+def clean_for_matching(text: str) -> str:
+    """Text with "no X experience needed" spans blanked, same length rules as matching."""
+    return _NOT_REQUIRED.sub(" ", text)
+
+
+def match_spans(text: str) -> list[tuple[str, int, int]]:
+    """Canonical skill mentions with their positions, after the same filters.
+
+    Pass text already run through clean_for_matching when you need positions
+    that line up with the cleaned text (the priority pass does this).
+    """
+    text = clean_for_matching(text)
+    spans = []  # (canonical, start, end)
+    for canonical, pattern in _PATTERNS:
+        for m in pattern.finditer(text):
+            spans.append((canonical, m.start(), m.end()))
+    kept = []
+    for canonical, a, b in spans:
+        inside_longer = any(
+            c2 != canonical and a2 <= a and b <= b2 and (b2 - a2) > (b - a)
+            for c2, a2, b2 in spans)
+        if not inside_longer:
+            kept.append((canonical, a, b))
+    return kept
+
+
 def extract_skills(text: str) -> dict[str, list[str]]:
     """Return {group: [skills]} found in the text, deduped, in lexicon order.
 
@@ -156,18 +182,7 @@ def extract_skills(text: str) -> dict[str, list[str]]:
     Boot" does not also report "Spring". The shorter skill still counts when
     it appears on its own elsewhere in the text.
     """
-    text = _NOT_REQUIRED.sub(" ", text)
-    spans = []  # (canonical, start, end)
-    for canonical, pattern in _PATTERNS:
-        for m in pattern.finditer(text):
-            spans.append((canonical, m.start(), m.end()))
-    kept = set()
-    for canonical, a, b in spans:
-        inside_longer = any(
-            c2 != canonical and a2 <= a and b <= b2 and (b2 - a2) > (b - a)
-            for c2, a2, b2 in spans)
-        if not inside_longer:
-            kept.add(canonical)
+    kept = {canonical for canonical, _a, _b in match_spans(text)}
     found: dict[str, list[str]] = {}
     for canonical, _pattern in _PATTERNS:
         if canonical in kept:

@@ -720,6 +720,21 @@ window.closeIv = async (id, status) => {
 window.delIv = async (id) => { if (confirm("Delete this round?")) { await api(`/api/interviews/${id}`, {method: "DELETE"}); loadInterviews(); } };
 
 /* JD FIT */
+function fitGaps(r) {
+  const prio = r.priority || {};
+  const pOf = (s) => (prio[s] && prio[s].priority) || "must";
+  const must = (r.must_have && r.must_have.missing) || (r.missing || []).filter(s => pOf(s) === "must");
+  const nice = (r.nice_to_have && r.nice_to_have.missing) || (r.missing || []).filter(s => pOf(s) === "nice");
+  const chip = (s) => `<span class="chip miss">${esc(s)}</span>`;
+  const why = (r.missing || []).filter(s => prio[s]).map(s =>
+    `<li><b>${esc(s)}</b> — ${prio[s].priority === "nice" ? "nice to have" : "must-have"}, because of "${esc(prio[s].cue)}"${prio[s].where === "heading" ? " (section heading)" : ""}</li>`).join("");
+  return `
+    <h3>Must-have gaps (${must.length})</h3>
+    <div>${must.map(chip).join("") || "<span class='muted'>None. Every must-have in this JD is on your profile.</span>"}</div>
+    <h3>Nice-to-have gaps (${nice.length})</h3>
+    <div>${nice.map(chip).join("") || "<span class='muted'>None</span>"}</div>
+    ${why ? `<details><summary>Why each gap got its label</summary><ul class="muted" style="margin-top:6px">${why}</ul></details>` : ""}`;
+}
 function renderFit(r, opts = {}) {
   return `
     ${opts.fromHistory ? `<p class="muted">Saved analysis from ${new Date(r.created_at * 1000).toLocaleString()} — reopened from history, not a new run.</p>` : ""}
@@ -727,8 +742,7 @@ function renderFit(r, opts = {}) {
     <div>${r.jd_skills.map(s => `<span class="chip dim">${esc(s)}</span>`).join("") || "<span class='muted'>No skills detected</span>"}</div>` : ""}
     <h3>Covered by your profile (${r.matched.length})</h3>
     <div>${r.matched.map(m => `<span class="chip ok">${esc(m.skill)}${m.evidence !== "profile" ? " · " + esc(m.evidence) : ""}</span>`).join("") || "<span class='muted'>None yet</span>"}</div>
-    <h3>Gaps to prep (${r.missing.length})</h3>
-    <div>${r.missing.map(s => `<span class="chip miss">${esc(s)}</span>`).join("") || "<span class='muted'>No gaps found</span>"}</div>
+    ${fitGaps(r)}
     ${r.similarity !== null && r.similarity !== undefined ? `<p class="muted" style="margin-top:10px">Semantic similarity JD ↔ your profile: <b>${r.similarity}</b> (embedding cosine — a signal, not a verdict)</p>` : ""}
     ${r.extracted?.salary_mentions?.length ? `<p class="muted">Mentioned pay: ${esc(r.extracted.salary_mentions.join("; "))}</p>` : ""}
     ${r.extracted?.experience_mentions?.length ? `<p class="muted">Experience asked: ${esc(r.extracted.experience_mentions.join("; "))}</p>` : ""}

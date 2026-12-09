@@ -29,13 +29,17 @@ A project by Sandeep Sagar
 - **JD fit analysis** — extracts the skills a job description asks for with
   a transparent phrase lexicon (every extracted skill can be pointed to in
   the text), matches them against your profile, lists the gaps, and routes
-  each gap to interview-question categories to practice. An embedding
+  each gap to interview-question categories to practice. Gaps are split into
+  **must-have and nice-to-have**: a skill inherits the cue next to it
+  ("required", "is a plus", "nice to have:"), and each label shows the words
+  that decided it. An embedding
   cosine between the JD and your profile summary is shown as a labeled
   signal, not a verdict. Past analyses stay reopenable, and re-running
   the same JD after a profile update shows which gaps closed and which
   are new.
 
 <p>
+  <img src="docs/screenshots/fit-priority.png" alt="Ascent - JD fit: must-have gaps separated from nice-to-have gaps, with the cue that decided each label" width="720">
   <img src="docs/screenshots/fit-history.png" alt="Ascent - JD fit history: re-running the same job description against an updated profile shows the gap that closed" width="720">
 </p>
 - **Mock interviews** — a curated question bank (Python, SQL, DSA, web, ML,
@@ -238,8 +242,8 @@ on a free web-service tier such as Render.
 ## Tests and evaluations
 
 ```bash
-python -m pytest tests/ -q     # 131 tests: planner, fit, interview, skill matcher, privacy guard, API, LLM flow
-python evals/run_evals.py      # extraction (3 sets) / planner-ordering / fit fixtures
+python -m pytest tests/ -q     # 144 tests: planner, fit, priority split, interview, skill matcher, privacy guard, API, LLM flow
+python evals/run_evals.py      # extraction (3 sets) / priority (v4) / planner-ordering / fit fixtures
 ```
 
 The eval harness measures JD skill extraction (precision/recall against
@@ -264,6 +268,19 @@ One false positive remains and is listed in the report rather than hidden:
 longer skill phrase ("GitHub" inside "GitHub Actions"); that also meant
 removing one label from the first set, noted in its annotation_notes. Same author as the matcher, so this is still a development
 guard, not an independent validation.
+
+A fourth set (`evals/jd_fixtures_v4.json`, 14 cases, 45 labelled skills) was
+written on 2026-12-09 for the must-have / nice-to-have split, before the
+priority pass was run on it. It covers headings ("Nice to have:" bullets),
+inline cues ("is a plus", "required", "bonus points"), soft phrasing
+("familiarity with", "exposure to"), label lines ("Must have: ...") and
+postings with no cues at all. First run: 44 of 45 labels correct (accuracy
+0.978), nice-to-have precision 1.0, recall 1.0. The one miss was a wrong key
+in the fixture, not a wrong verdict: it asked for "Spring" while the extractor
+reports "Spring Boot". No rule was changed after seeing the set. The split is
+a rule system, not a reader of intent: a posting that lists everything in one
+comma sentence with no cues comes out all must-have, and every verdict shows
+the cue and the sentence it came from so a wrong call is visible.
 
 A third set (`evals/jd_fixtures_v3.json`, 12 cases) was written on 2026-12-06
 before running the matcher. It mixes ordinary-word collisions (excel, spark,
@@ -293,6 +310,7 @@ app/
     data/            curated question bank
   nlp/
     skills.py        transparent skill lexicon + phrase matcher
+    priority.py      must-have vs nice-to-have cues for JD skills
     extract.py       JD structure extraction
     embed.py         ONNX MiniLM embeddings
   llm/

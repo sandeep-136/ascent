@@ -19,6 +19,7 @@ import sqlite3
 
 from .. import db
 from ..nlp import extract as jd_extract
+from ..nlp import priority as jd_priority
 from ..nlp import skills as skill_lex
 
 # Skill -> question-bank category, so a gap can route straight to practice.
@@ -123,13 +124,21 @@ def analyze(conn: sqlite3.Connection, jd_text: str, application_id: int | None =
     steps.append({"step": "extract_jd",
                   "detail": f"Found {len(jd_skills)} skill(s) in the job description by phrase match."})
 
+    prio = jd_priority.classify(jd_text)
+    must_skills, nice_skills = jd_priority.split(prio, jd_skills)
+    steps.append({"step": "priority",
+                  "detail": f"{len(must_skills)} must-have and {len(nice_skills)} nice-to-have, "
+                            f"each decided by the cue next to the mention."})
+
     have = {_canon(n) for n in _profile_skill_names(profile)}
     matched, missing = [], []
     for skill in jd_skills:
+        label = prio.get(skill, {}).get("priority", "must")
         if _canon(skill) in have:
             where = [s["evidence"] for s in profile["skills"]
                      if _canon(s["name"]) == _canon(skill) and s["evidence"]]
-            matched.append({"skill": skill, "evidence": where[0] if where else "profile"})
+            matched.append({"skill": skill, "evidence": where[0] if where else "profile",
+                            "priority": label})
         else:
             missing.append(skill)
     steps.append({"step": "compare",
@@ -141,12 +150,22 @@ def analyze(conn: sqlite3.Connection, jd_text: str, application_id: int | None =
         steps.append({"step": "similarity",
                       "detail": f"Embedding similarity between the JD and your profile: {sim}."})
 
-    suggestions = _suggestions(missing)
+    # must-have gaps first: they are what a rejection would be about
+    missing_must, missing_nice = jd_priority.split(prio, missing)
+    matched_must, matched_nice = jd_priority.split(
+        prio, [m["skill"] for m in matched])
+    suggestions = _suggestions(missing_must + missing_nice)
+    for s in suggestions:
+        s["priority"] = "must" if s["skill"] in missing_must else "nice"
+    extracted["skill_priority"] = prio
     result = {
         "extracted": extracted,
         "jd_skills": jd_skills,
         "matched": matched,
         "missing": missing,
+        "must_have": {"matched": matched_must, "missing": missing_must},
+        "nice_to_have": {"matched": matched_nice, "missing": missing_nice},
+        "priority": prio,
         "similarity": sim,
         "suggestions": suggestions,
     }

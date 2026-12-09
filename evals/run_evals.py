@@ -39,11 +39,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app import db
 from app.agent import fit, planner
+from app.nlp import priority as jd_priority
 from app.nlp import skills as skill_lex
 
 FIXTURE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jd_fixtures.json")
 FIXTURE_V2_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jd_fixtures_v2.json")
 FIXTURE_V3_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jd_fixtures_v3.json")
+FIXTURE_V4_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "jd_fixtures_v4.json")
 
 
 def fresh_conn():
@@ -100,6 +102,47 @@ def eval_extraction_v2(path=None):
                                        ("cases", "tp", "fp", "fn", "precision", "recall")}}
 
 
+def eval_priority(path=None):
+    """Must-have vs nice-to-have on the v4 set (see the fixture's own notes).
+
+    Scores every labelled (skill, priority) pair. `nice` precision/recall is
+    reported separately because calling a nice-to-have "must" is the error
+    that costs the user prep time, while the reverse can cost a real gap.
+    """
+    with open(path or FIXTURE_V4_PATH, encoding="utf-8") as fh:
+        doc = json.load(fh)
+    total = correct = 0
+    nice_tp = nice_fp = nice_fn = 0
+    errors = {}
+    for case in doc["cases"]:
+        prio = jd_priority.classify(case["jd"])
+        for skill, want in case["expected"].items():
+            got = prio.get(skill, {}).get("priority")
+            total += 1
+            if got == want:
+                correct += 1
+            else:
+                errors.setdefault(case["id"], []).append(
+                    {"skill": skill, "expected": want, "got": got,
+                     "cue": (prio.get(skill) or {}).get("cue"),
+                     "quote": (prio.get(skill) or {}).get("quote")})
+            if want == "nice" and got == "nice":
+                nice_tp += 1
+            elif want != "nice" and got == "nice":
+                nice_fp += 1
+            elif want == "nice" and got != "nice":
+                nice_fn += 1
+    return {
+        "cases": len(doc["cases"]),
+        "labelled_skills": total,
+        "correct": correct,
+        "accuracy": round(correct / total, 3) if total else 0,
+        "nice_precision": round(nice_tp / (nice_tp + nice_fp), 3) if nice_tp + nice_fp else 0,
+        "nice_recall": round(nice_tp / (nice_tp + nice_fn), 3) if nice_tp + nice_fn else 0,
+        "errors": errors,
+    }
+
+
 def eval_planner_ordering():
     conn = fresh_conn()
     today = dt.date(2026, 11, 24)
@@ -150,6 +193,7 @@ def main():
         "extraction_v3_collisions_and_formatting": eval_extraction_v2(FIXTURE_V3_PATH),
         "planner": eval_planner_ordering(),
         "fit": eval_fit_separation(),
+        "priority_v4": eval_priority(),
     }
     print(json.dumps(results, indent=2))
     ok = (results["extraction"]["total"]["precision"] >= 0.9
@@ -159,7 +203,9 @@ def main():
           and results["extraction_v3_collisions_and_formatting"]["current"]["precision"] >= 0.95
           and results["extraction_v3_collisions_and_formatting"]["current"]["recall"] >= 0.95
           and results["planner"]["ordering_correct"]
-          and results["fit"]["matched_ok"] and results["fit"]["missing_ok"])
+          and results["fit"]["matched_ok"] and results["fit"]["missing_ok"]
+          and results["priority_v4"]["accuracy"] >= 0.9
+          and results["priority_v4"]["nice_precision"] >= 0.9)
     sys.exit(0 if ok else 1)
 
 
