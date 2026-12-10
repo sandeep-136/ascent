@@ -9,7 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import auth, calendar_ics, db, export
-from .agent import crunch, fit, interview, pipeline, planner, prep, review, sync
+from .agent import crunch, fit, interview, pipeline, planner, prep, prep_sheet, review, sync
 
 app = FastAPI(title="Ascent", version="0.1.0",
               description="A personal AI career agent: daily plan, application tracking, "
@@ -458,6 +458,18 @@ def analyze_fit(body: FitIn):
         if len(body.jd_text.strip()) < 40:
             raise HTTPException(400, "paste the full job description text")
         return fit.analyze(c, body.jd_text, body.application_id)
+    finally:
+        c.close()
+
+
+@app.get("/api/applications/{aid}/prep-sheet")
+def application_prep_sheet(aid: int):
+    c = conn()
+    try:
+        try:
+            return prep_sheet.build(c, aid)
+        except LookupError:
+            raise HTTPException(404, "application not found")
     finally:
         c.close()
 

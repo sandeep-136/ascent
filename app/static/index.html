@@ -241,6 +241,11 @@
 
 <!-- APPLICATIONS -->
 <section class="tab" id="tab-applications">
+  <div class="card" id="sheet-card">
+    <h2>Prep sheet</h2>
+    <p class="muted">One page for one application: must-have gaps, upcoming rounds and what to do next. Pick "Prep sheet" on a row below.</p>
+    <div id="sheet-out"></div>
+  </div>
   <div class="card">
     <h2>Add an application</h2>
     <div class="row">
@@ -597,11 +602,34 @@ async function loadApps() {
       <td><b>${esc(a.company)}</b></td><td>${esc(a.role)}</td>
       <td><span class="status-pill status-${esc(a.status)}">${esc(a.status)}</span></td>
       <td class="muted">${a.deadline ? "deadline " + esc(a.deadline) + "<br>" : ""}${a.follow_up_due ? "follow-up " + esc(a.follow_up_due) : ""}</td>
-      <td><button class="ghost" onclick="delApp(${a.id})">✕</button></td>
+      <td style="white-space:nowrap"><button class="ghost" onclick="openSheet(${a.id})">Prep sheet</button> <button class="ghost" onclick="delApp(${a.id})">✕</button></td>
     </tr>`).join("")}</table>`
     : `<div class="empty">No applications yet. Add your first one above.</div>`;
   lockDynamic();
 }
+window.openSheet = async (id) => {
+  const box = $("sheet-out");
+  box.innerHTML = '<div class="empty">Building the sheet...</div>';
+  try {
+    const s = await api(`/api/applications/${id}/prep-sheet`);
+    const gaps = (list) => list.length
+      ? list.map(g => `<span class="chip miss">${esc(g.skill)}${g.cue ? " · " + esc(g.cue) : ""}</span>`).join("")
+      : "<span class='muted'>None</span>";
+    box.innerHTML = `
+      <h3>${esc(s.application.company)} — ${esc(s.application.role)}</h3>
+      <p class="muted">Status ${esc(s.application.status)}${s.application.deadline ? ` · deadline ${esc(s.application.deadline)}` : ""}${s.fit ? ` · fit analysis #${s.fit.analysis_id}, similarity ${s.fit.similarity ?? "n/a"}` : " · no JD analysis yet"}</p>
+      <h3>Must-have gaps (${s.gaps.must.length})</h3><div>${gaps(s.gaps.must)}</div>
+      <h3>Nice-to-have gaps (${s.gaps.nice.length})</h3><div>${gaps(s.gaps.nice)}</div>
+      <h3>Rounds</h3>
+      ${s.rounds.length ? `<ul class="why">${s.rounds.map(r => `<li>${esc(r.label)} — ${esc(r.scheduled_at)}${r.days_left === null ? "" : ` (${r.days_left} day${r.days_left === 1 ? "" : "s"} away)`}</li>`).join("")}</ul>` : "<div class='muted'>No upcoming rounds.</div>"}
+      <h3>Before the interview</h3>
+      <ul class="why">${s.checklist.map(c => `<li>${esc(c.text)}</li>`).join("")}</ul>
+      <p class="muted">Practice logged in the last ${s.practice.window_days} days: ${s.practice.total}${Object.keys(s.practice.by_category).length ? " (" + Object.entries(s.practice.by_category).map(([k, v]) => `${esc(k)} ${v}`).join(", ") + ")" : ""}</p>`;
+    box.scrollIntoView({behavior: "smooth", block: "start"});
+  } catch (e) {
+    box.innerHTML = `<div class="empty">Could not build the sheet: ${esc(e.message)}</div>`;
+  }
+};
 async function loadCrunch() {
   let c;
   try { c = await api("/api/crunch"); } catch (e) { $("crunch-out").innerHTML = `<div class="empty">Could not load.</div>`; return; }

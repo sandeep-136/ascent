@@ -26,6 +26,11 @@ A project by Sandeep Sagar
   duplicates tasks you already have.
 - **Application tracker** — companies, roles, statuses, deadlines,
   follow-up dates and the pasted job description, all in one place.
+- **Prep sheet per application** — one page for one company: the must-have and
+  nice-to-have gaps from its latest fit analysis, the upcoming rounds with days
+  left, practice logged in the last 30 days, and a checklist in the order a
+  person would work (close must-have gaps, then get ready for the nearest
+  round). Assembled from stored data only, so it is the same every time.
 - **JD fit analysis** — extracts the skills a job description asks for with
   a transparent phrase lexicon (every extracted skill can be pointed to in
   the text), matches them against your profile, lists the gaps, and routes
@@ -39,6 +44,7 @@ A project by Sandeep Sagar
   are new.
 
 <p>
+  <img src="docs/screenshots/prep-sheet.png" alt="Ascent - prep sheet for one application: must-have gaps, rounds and the next steps" width="390">
   <img src="docs/screenshots/fit-priority.png" alt="Ascent - JD fit: must-have gaps separated from nice-to-have gaps, with the cue that decided each label" width="720">
   <img src="docs/screenshots/fit-history.png" alt="Ascent - JD fit history: re-running the same job description against an updated profile shows the gap that closed" width="720">
 </p>
@@ -242,7 +248,7 @@ on a free web-service tier such as Render.
 ## Tests and evaluations
 
 ```bash
-python -m pytest tests/ -q     # 144 tests: planner, fit, priority split, interview, skill matcher, privacy guard, API, LLM flow
+python -m pytest tests/ -q     # 152 tests: planner, fit, priority split, prep sheet, interview, skill matcher, privacy guard, API, LLM flow
 python evals/run_evals.py      # extraction (3 sets) / priority (v4) / planner-ordering / fit fixtures
 ```
 
@@ -306,6 +312,7 @@ app/
   agent/
     planner.py       daily-plan rules
     fit.py           JD fit engine
+    prep_sheet.py    per-application interview sheet
     interview.py     question bank, sessions, stats
     data/            curated question bank
   nlp/
