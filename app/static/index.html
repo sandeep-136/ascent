@@ -617,6 +617,7 @@ window.openSheet = async (id) => {
       : "<span class='muted'>None</span>";
     box.innerHTML = `
       <h3>${esc(s.application.company)} — ${esc(s.application.role)}</h3>
+      <p><a href="/api/applications/${id}/prep-sheet?format=text" target="_blank" rel="noopener">Open as plain text</a> <span class="muted">— for copying into notes or a message</span></p>
       <p class="muted">Status ${esc(s.application.status)}${s.application.deadline ? ` · deadline ${esc(s.application.deadline)}` : ""}${s.fit ? ` · fit analysis #${s.fit.analysis_id}, similarity ${s.fit.similarity ?? "n/a"}` : " · no JD analysis yet"}</p>
       <h3>Must-have gaps (${s.gaps.must.length})</h3><div>${gaps(s.gaps.must)}</div>
       <h3>Nice-to-have gaps (${s.gaps.nice.length})</h3><div>${gaps(s.gaps.nice)}</div>

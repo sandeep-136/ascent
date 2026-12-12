@@ -127,3 +127,37 @@ def test_api_endpoint_returns_the_sheet():
         assert sheet.status_code == 200
         assert sheet.json()["application"]["company"] == "C"
         assert client.get("/api/applications/99999/prep-sheet").status_code == 404
+
+
+
+def test_as_text_carries_every_part_of_the_sheet():
+    c = conn()
+    aid = app_row(c)
+    analysis(c, aid, ["REST API", "Redis"], {"REST API": {"priority": "must", "cue": "must have"},
+                                             "Redis": {"priority": "nice", "cue": "nice to have"}})
+    db.insert(c, "interview_event", {"application_id": aid, "kind": "technical", "status": "upcoming",
+                                     "scheduled_at": "2026-12-14T10:00:00", "created_at": 3.0})
+    sheet = prep_sheet.build(c, aid, today=TODAY)
+    text = prep_sheet.as_text(sheet)
+
+    assert text.startswith("Northwind - Backend Intern")
+    assert "status applied" in text
+    assert "fit analysis #%s" % sheet["fit"]["analysis_id"] in text
+    assert "Must-have gaps (1)" in text and " - REST API (must have)" in text
+    assert "Nice-to-have gaps (1)" in text and " - Redis (nice to have)" in text
+    assert "Rounds" in text and "Technical round in 4 days (2026-12-14)" in text
+    assert "Practice in the last 30 days: 0" in text
+    assert "What to do next" in text
+    for item in sheet["checklist"]:
+        assert item["text"] in text
+    assert text.endswith("\n")
+
+
+def test_as_text_handles_an_empty_sheet():
+    c = conn()
+    aid = app_row(c, status="saved", deadline=None)
+    sheet = prep_sheet.build(c, aid, today=TODAY)
+    text = prep_sheet.as_text(sheet)
+    assert "Must-have gaps (0)" in text and " - none" in text
+    assert " - none scheduled" in text
+    assert "No JD analysis for this application yet." in text

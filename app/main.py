@@ -4,7 +4,7 @@ import json
 import os
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -463,15 +463,21 @@ def analyze_fit(body: FitIn):
 
 
 @app.get("/api/applications/{aid}/prep-sheet")
-def application_prep_sheet(aid: int):
+def application_prep_sheet(aid: int, format: str = "json"):
     c = conn()
     try:
         try:
-            return prep_sheet.build(c, aid)
+            sheet = prep_sheet.build(c, aid)
         except LookupError:
             raise HTTPException(404, "application not found")
     finally:
         c.close()
+    if format == "text":
+        return PlainTextResponse(prep_sheet.as_text(sheet),
+                                 headers={"Content-Disposition": 'inline; filename="prep-sheet-%d.txt"' % aid})
+    if format != "json":
+        raise HTTPException(400, "format must be json or text")
+    return sheet
 
 
 @app.get("/api/fit/history")

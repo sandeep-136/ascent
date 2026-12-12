@@ -117,3 +117,61 @@ def build(conn, application_id: int, today: dt.date | None = None) -> dict:
         "checklist": checklist,
         "generated_for": today.isoformat(),
     }
+
+
+def as_text(sheet: dict) -> str:
+    """The same sheet as plain text, for copying into notes or a message.
+
+    Built from the dict the API already returns, so the two can never drift:
+    there is no second source of truth for the wording.
+    """
+    a = sheet["application"]
+    lines = ["%s - %s" % (a.get("company") or "?", a.get("role") or "?"), ""]
+    meta = ["status %s" % (a.get("status") or "-")]
+    if a.get("deadline"):
+        meta.append("deadline %s" % a["deadline"])
+    if a.get("applied_on"):
+        meta.append("applied %s" % a["applied_on"])
+    lines.append(" - ".join(meta))
+    fit = sheet.get("fit")
+    if fit:
+        lines.append("fit analysis #%s, similarity %.3f" % (fit["analysis_id"], fit["similarity"]))
+    lines.append("")
+
+    must = sheet["gaps"]["must"]
+    nice = sheet["gaps"]["nice"]
+    lines.append("Must-have gaps (%d)" % len(must))
+    for g in must:
+        lines.append(" - %s%s" % (g["skill"], (" (%s)" % g["cue"]) if g["cue"] else ""))
+    if not must:
+        lines.append(" - none")
+    lines.append("")
+    lines.append("Nice-to-have gaps (%d)" % len(nice))
+    for g in nice:
+        lines.append(" - %s%s" % (g["skill"], (" (%s)" % g["cue"]) if g["cue"] else ""))
+    if not nice:
+        lines.append(" - none")
+    lines.append("")
+
+    rounds = sheet["rounds"]
+    lines.append("Rounds")
+    if rounds:
+        for r in rounds:
+            when = r.get("days_left")
+            rel = ("today" if when == 0 else
+                   "in %d days" % when if when and when > 0 else
+                   "%d days ago" % abs(when) if when is not None else "date unknown")
+            lines.append(" - %s %s (%s)" % (r["label"], rel, r["scheduled_at"][:10]))
+    else:
+        lines.append(" - none scheduled")
+    lines.append("")
+
+    practice = sheet["practice"]
+    lines.append("Practice in the last %d days: %d" % (practice["window_days"], practice["total"]))
+    lines.append("")
+    lines.append("What to do next")
+    for item in sheet["checklist"]:
+        lines.append(" - %s" % item["text"])
+    if not sheet["checklist"]:
+        lines.append(" - nothing outstanding")
+    return "\n".join(lines) + "\n"
