@@ -104,7 +104,10 @@ def build(conn, application_id: int, today: dt.date | None = None) -> dict:
         checklist.append({"kind": "fit",
                           "text": "No JD analysis for this application yet. Run one to get the gap list."})
 
+    history = db.recent_activity(conn, application_id=application_id, limit=6)
+
     return {
+        "timeline": history,
         "application": {k: app_row.get(k) for k in
                         ("id", "company", "role", "status", "deadline", "applied_on", "url")},
         "fit": ({"analysis_id": analysis["id"],
@@ -168,6 +171,15 @@ def as_text(sheet: dict) -> str:
 
     practice = sheet["practice"]
     lines.append("Practice in the last %d days: %d" % (practice["window_days"], practice["total"]))
+    lines.append("")
+
+    timeline = sheet.get("timeline") or []
+    lines.append("History")
+    if timeline:
+        for item in timeline:
+            lines.append(" - %s  %s" % (item["at"][:10], item["summary"]))
+    else:
+        lines.append(" - nothing logged yet")
     lines.append("")
     lines.append("What to do next")
     for item in sheet["checklist"]:

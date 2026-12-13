@@ -84,9 +84,29 @@ def main():
             "tech": str(p["tech"]).replace("'", '"'), "url": p["url"],
             "highlights": str(p["highlights"]).replace("'", '"')})
     now = db.now()
+    app_ids = {}
     for a in APPLICATIONS:
-        db.insert(conn, "application", {**a, "notes": "sample entry",
-                                        "created_at": now, "updated_at": now})
+        app_ids[a["company"]] = db.insert(conn, "application", {**a, "notes": "sample entry",
+                                                               "created_at": now, "updated_at": now})
+    # A short fictional history per application, so the activity timeline has
+    # something to show. Same wording the app itself writes.
+    DAY = 86400
+    for a in APPLICATIONS:
+        aid = app_ids[a["company"]]
+        db.log_activity(conn, "application", "created",
+                        "Saved %s - %s" % (a["company"], a["role"]),
+                        entity_id=aid, application_id=aid, at=now - 9 * DAY,
+                        detail={"company": a["company"], "role": a["role"],
+                                "status": "saved"})
+        if a["status"] != "saved":
+            db.log_activity(conn, "application", "status",
+                            "%s: saved -> %s" % (a["company"], a["status"]),
+                            entity_id=aid, application_id=aid, at=now - 7 * DAY,
+                            detail={"from": "saved", "to": a["status"]})
+    db.log_activity(conn, "interview", "round_added",
+                    "Technical round added for %s" % ISO(TODAY + dt.timedelta(days=1)),
+                    application_id=app_ids.get("Sample Corp"), at=now - 2 * DAY,
+                    detail={"kind": "technical"})
     for iv in INTERVIEWS:
         db.insert(conn, "interview_event", {**iv, "status": "upcoming",
                                             "outcome": "", "notes": "sample interview",

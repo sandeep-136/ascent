@@ -31,6 +31,12 @@ A project by Sandeep Sagar
   left, practice logged in the last 30 days, and a checklist in the order a
   person would work (close must-have gaps, then get ready for the nearest
   round). Assembled from stored data only, so it is the same every time.
+- **Activity timeline per application** — an append-only log of what happened
+  to one application: saved, every status change with the old and new value,
+  rounds added or marked done, tasks completed, fit analyses run. It is
+  written by the app itself (nothing edits or deletes a line), it holds no
+  notes, answers or job-description text, and it shows up both on the
+  application's prep sheet and at `GET /api/applications/{id}/activity`.
 - **JD fit analysis** — extracts the skills a job description asks for with
   a transparent phrase lexicon (every extracted skill can be pointed to in
   the text), matches them against your profile, lists the gaps, and routes
@@ -248,7 +254,7 @@ on a free web-service tier such as Render.
 ## Tests and evaluations
 
 ```bash
-python -m pytest tests/ -q     # 152 tests: planner, fit, priority split, prep sheet, interview, skill matcher, privacy guard, API, LLM flow
+python -m pytest tests/ -q     # 167 tests: planner, fit, priority split, prep sheet, interview, skill matcher, privacy guard, API, LLM flow
 python evals/run_evals.py      # extraction (3 sets) / priority (v4) / planner-ordering / fit fixtures
 ```
 
@@ -312,7 +318,7 @@ app/
   agent/
     planner.py       daily-plan rules
     fit.py           JD fit engine
-    prep_sheet.py    per-application interview sheet
+    prep_sheet.py    per-application interview sheet, with its history
     interview.py     question bank, sessions, stats
     data/            curated question bank
   nlp/
@@ -327,5 +333,5 @@ app/
   static/index.html  the whole UI
 evals/               fixture-based evaluation harness
 samples/seed_demo.py fictional demo persona
-tests/               26 tests
+tests/               the test suite (167 tests)
 ```

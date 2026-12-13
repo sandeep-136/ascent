@@ -11,6 +11,9 @@ from pydantic import BaseModel, Field
 from . import auth, calendar_ics, db, export
 from .agent import crunch, fit, interview, pipeline, planner, prep, prep_sheet, review, sync
 
+KIND_WORD = {"phone": "Phone screen", "oa": "Online assessment",
+             "technical": "Technical round", "hr": "HR round", "other": "Round"}
+
 app = FastAPI(title="Ascent", version="0.1.0",
               description="A personal AI career agent: daily plan, application tracking, "
                           "JD fit analysis and mock interviews.")
@@ -320,6 +323,11 @@ def add_application(body: ApplicationIn):
         now = db.now()
         aid = db.insert(c, "application", {**body.model_dump(),
                                            "created_at": now, "updated_at": now})
+        db.log_activity(c, "application", "created",
+                        "Saved %s - %s" % (body.company, body.role),
+                        entity_id=aid, application_id=aid,
+                        detail={"company": body.company, "role": body.role,
+                                "status": body.status})
         return {"id": aid}
     finally:
         c.close()
@@ -329,9 +337,23 @@ def add_application(body: ApplicationIn):
 def put_application(aid: int, body: ApplicationIn):
     c = conn()
     try:
-        if not db.get(c, "application", aid):
+        old = db.get(c, "application", aid)
+        if not old:
             raise HTTPException(404, "application not found")
-        db.update(c, "application", aid, {**body.model_dump(), "updated_at": db.now()})
+        new = body.model_dump()
+        db.update(c, "application", aid, {**new, "updated_at": db.now()})
+        changed = sorted(k for k, v in new.items() if (old.get(k) or "") != (v or ""))
+        if old.get("status") != new.get("status"):
+            db.log_activity(c, "application", "status",
+                            "%s: %s -> %s" % (old["company"], old.get("status"), new.get("status")),
+                            entity_id=aid, application_id=aid,
+                            detail={"from": old.get("status"), "to": new.get("status"),
+                                    "changed": changed})
+        elif changed:
+            db.log_activity(c, "application", "updated",
+                            "%s: edited %s" % (old["company"], ", ".join(changed)),
+                            entity_id=aid, application_id=aid,
+                            detail={"changed": changed})
         return {"ok": True}
     finally:
         c.close()
@@ -341,7 +363,14 @@ def put_application(aid: int, body: ApplicationIn):
 def delete_application(aid: int):
     c = conn()
     try:
+        row = db.get(c, "application", aid)
         db.delete(c, "application", aid)
+        if row:
+            db.log_activity(c, "application", "deleted",
+                            "Removed %s - %s" % (row["company"], row["role"]),
+                            entity_id=aid, application_id=aid,
+                            detail={"company": row["company"], "role": row["role"],
+                                    "status": row.get("status")})
         return {"ok": True}
     finally:
         c.close()
@@ -364,6 +393,20 @@ def add_interview(body: InterviewEventIn):
     try:
         iid = db.insert(c, "interview_event", {**body.model_dump(), "created_at": db.now()})
         change = sync.sync_application(c, body.application_id, body.kind, body.status, body.outcome)
+        db.log_activity(c, "interview", "round_added",
+                        "%s added for %s" % (KIND_WORD.get(body.kind, "Round"),
+                                             (body.scheduled_at or "")[:10]),
+                        entity_id=iid, application_id=body.application_id,
+                        detail={"kind": body.kind, "scheduled_at": body.scheduled_at,
+                                "status": body.status})
+        if change:
+            db.log_activity(c, "application", "status",
+                            "%s: %s -> %s (%s)" % (change["company"], change["from"],
+                                                   change["to"], change["reason"]),
+                            entity_id=change["application_id"],
+                            application_id=change["application_id"],
+                            detail={"from": change["from"], "to": change["to"],
+                                    "reason": change["reason"], "source": "round"})
         return {"id": iid, "application_change": change}
     finally:
         c.close()
@@ -373,10 +416,32 @@ def add_interview(body: InterviewEventIn):
 def put_interview(iid: int, body: InterviewEventIn):
     c = conn()
     try:
-        if not db.get(c, "interview_event", iid):
+        old = db.get(c, "interview_event", iid)
+        if not old:
             raise HTTPException(404, "interview not found")
         db.update(c, "interview_event", iid, body.model_dump())
         change = sync.sync_application(c, body.application_id, body.kind, body.status, body.outcome)
+        if old.get("status") != body.status:
+            db.log_activity(c, "interview", "round_updated",
+                            "%s on %s marked %s" % (KIND_WORD.get(body.kind, "Round"),
+                                                    (body.scheduled_at or "")[:10], body.status),
+                            entity_id=iid, application_id=body.application_id,
+                            detail={"from": old.get("status"), "to": body.status,
+                                    "outcome": body.outcome})
+        else:
+            db.log_activity(c, "interview", "round_updated",
+                            "%s on %s edited" % (KIND_WORD.get(body.kind, "Round"),
+                                                 (body.scheduled_at or "")[:10]),
+                            entity_id=iid, application_id=body.application_id,
+                            detail={"outcome": body.outcome})
+        if change:
+            db.log_activity(c, "application", "status",
+                            "%s: %s -> %s (%s)" % (change["company"], change["from"],
+                                                   change["to"], change["reason"]),
+                            entity_id=change["application_id"],
+                            application_id=change["application_id"],
+                            detail={"from": change["from"], "to": change["to"],
+                                    "reason": change["reason"], "source": "round"})
         return {"ok": True, "application_change": change}
     finally:
         c.close()
@@ -386,7 +451,14 @@ def put_interview(iid: int, body: InterviewEventIn):
 def delete_interview(iid: int):
     c = conn()
     try:
+        row = db.get(c, "interview_event", iid)
         db.delete(c, "interview_event", iid)
+        if row:
+            db.log_activity(c, "interview", "round_removed",
+                            "%s on %s removed" % (KIND_WORD.get(row["kind"], "Round"),
+                                                  (row.get("scheduled_at") or "")[:10]),
+                            entity_id=iid, application_id=row.get("application_id"),
+                            detail={"kind": row["kind"], "scheduled_at": row.get("scheduled_at")})
         return {"ok": True}
     finally:
         c.close()
@@ -429,9 +501,14 @@ def add_task(body: TaskIn):
 def done_task(tid: int):
     c = conn()
     try:
-        if not db.get(c, "task", tid):
+        row = db.get(c, "task", tid)
+        if not row:
             raise HTTPException(404, "task not found")
         db.update(c, "task", tid, {"status": "done", "completed_at": db.now()})
+        app_id = row["ref_id"] if row.get("ref_kind") == "application" else None
+        db.log_activity(c, "task", "task_done", "Task done: %s" % row["title"],
+                        entity_id=tid, application_id=app_id,
+                        detail={"kind": row.get("kind"), "source": row.get("source")})
         return {"ok": True}
     finally:
         c.close()
@@ -441,9 +518,14 @@ def done_task(tid: int):
 def skip_task(tid: int):
     c = conn()
     try:
-        if not db.get(c, "task", tid):
+        row = db.get(c, "task", tid)
+        if not row:
             raise HTTPException(404, "task not found")
         db.update(c, "task", tid, {"status": "skipped", "completed_at": db.now()})
+        app_id = row["ref_id"] if row.get("ref_kind") == "application" else None
+        db.log_activity(c, "task", "task_skipped", "Task skipped: %s" % row["title"],
+                        entity_id=tid, application_id=app_id,
+                        detail={"kind": row.get("kind"), "source": row.get("source")})
         return {"ok": True}
     finally:
         c.close()
@@ -457,7 +539,17 @@ def analyze_fit(body: FitIn):
     try:
         if len(body.jd_text.strip()) < 40:
             raise HTTPException(400, "paste the full job description text")
-        return fit.analyze(c, body.jd_text, body.application_id)
+        out = fit.analyze(c, body.jd_text, body.application_id)
+        if body.application_id:
+            db.log_activity(c, "fit", "fit_run",
+                            "Fit analysis #%s run, %s gap(s)" % (out.get("id") or out.get("analysis_id"),
+                                                                 len(out.get("missing") or [])),
+                            entity_id=out.get("id") or out.get("analysis_id"),
+                            application_id=body.application_id,
+                            detail={"matched": len(out.get("matched") or []),
+                                    "missing": len(out.get("missing") or []),
+                                    "similarity": out.get("similarity")})
+        return out
     finally:
         c.close()
 
@@ -478,6 +570,28 @@ def application_prep_sheet(aid: int, format: str = "json"):
     if format != "json":
         raise HTTPException(400, "format must be json or text")
     return sheet
+
+
+@app.get("/api/applications/{aid}/activity")
+def application_activity(aid: int, limit: int = 20):
+    c = conn()
+    try:
+        if not db.get(c, "application", aid):
+            raise HTTPException(404, "application not found")
+        items = db.recent_activity(c, application_id=aid, limit=max(1, min(limit, 100)))
+        return {"application_id": aid, "count": len(items), "items": items}
+    finally:
+        c.close()
+
+
+@app.get("/api/activity")
+def all_activity(limit: int = 50):
+    c = conn()
+    try:
+        items = db.recent_activity(c, limit=max(1, min(limit, 200)))
+        return {"count": len(items), "items": items}
+    finally:
+        c.close()
 
 
 @app.get("/api/fit/history")
@@ -542,8 +656,15 @@ def post_answer(body: AnswerIn):
     try:
         if not db.get(c, "question", body.question_id):
             raise HTTPException(404, "question not found")
-        return interview.record_session(c, body.question_id, body.answer_text,
-                                        body.self_rating, body.mode)
+        out = interview.record_session(c, body.question_id, body.answer_text,
+                                       body.self_rating, body.mode)
+        q = out.get("question") or {}
+        db.log_activity(c, "practice", "practice",
+                        "Answered a %s question" % (q.get("category") or "practice"),
+                        entity_id=out.get("session_id"),
+                        detail={"category": q.get("category"), "mode": body.mode,
+                                "self_rating": body.self_rating})
+        return out
     finally:
         c.close()
 

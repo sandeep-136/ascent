@@ -625,6 +625,8 @@ window.openSheet = async (id) => {
       ${s.rounds.length ? `<ul class="why">${s.rounds.map(r => `<li>${esc(r.label)} — ${esc(r.scheduled_at)}${r.days_left === null ? "" : ` (${r.days_left} day${r.days_left === 1 ? "" : "s"} away)`}</li>`).join("")}</ul>` : "<div class='muted'>No upcoming rounds.</div>"}
       <h3>Before the interview</h3>
       <ul class="why">${s.checklist.map(c => `<li>${esc(c.text)}</li>`).join("")}</ul>
+      <h3>History</h3>
+      ${s.timeline && s.timeline.length ? `<ul class="why">${s.timeline.map(t => `<li><span class="muted">${esc(t.at.slice(0, 16).replace("T", " "))}</span> — ${esc(t.summary)}</li>`).join("")}</ul>` : "<div class='muted'>Nothing logged for this application yet.</div>"}
       <p class="muted">Practice logged in the last ${s.practice.window_days} days: ${s.practice.total}${Object.keys(s.practice.by_category).length ? " (" + Object.entries(s.practice.by_category).map(([k, v]) => `${esc(k)} ${v}`).join(", ") + ")" : ""}</p>`;
     box.scrollIntoView({behavior: "smooth", block: "start"});
   } catch (e) {

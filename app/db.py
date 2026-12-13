@@ -142,9 +142,23 @@ CREATE TABLE IF NOT EXISTS agent_run (
     created_at REAL NOT NULL
 );
 
+
+CREATE TABLE IF NOT EXISTS activity (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    entity TEXT NOT NULL,                     -- application|interview|task|fit|practice|mock
+    entity_id INTEGER,                        -- id of that row, when there is one
+    application_id INTEGER,                   -- set when the entry belongs to one application
+    kind TEXT NOT NULL,                       -- created|status|updated|round_added|...
+    summary TEXT NOT NULL,                    -- one line the user reads, no payloads
+    detail TEXT NOT NULL DEFAULT '{}',        -- JSON: the structured bits behind the line
+    created_at REAL NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_task_status ON task(status, due_date);
 CREATE INDEX IF NOT EXISTS idx_application_status ON application(status);
 CREATE INDEX IF NOT EXISTS idx_interview_sched ON interview_event(status, scheduled_at);
+CREATE INDEX IF NOT EXISTS idx_activity_app ON activity(application_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_activity_created ON activity(created_at);
 """
 
 
@@ -211,3 +225,49 @@ def record_agent_run(conn: sqlite3.Connection, kind: str, input_data: dict,
         "llm_used": 1 if llm_used else 0,
         "created_at": now(),
     })
+
+ACTIVITY_LABEL = {
+    "created": "Saved", "status": "Status", "updated": "Edited", "deleted": "Removed",
+    "round_added": "Round added", "round_updated": "Round edited",
+    "round_removed": "Round removed", "task_done": "Task done",
+    "task_skipped": "Task skipped", "fit_run": "Fit analysis",
+    "practice": "Practice", "mock_finished": "Mock interview",
+}
+
+
+def log_activity(conn, entity: str, kind: str, summary: str,
+                 entity_id: int | None = None, application_id: int | None = None,
+                 detail: dict | None = None, at: float | None = None) -> int:
+    """Append one line to the activity log.
+
+    Append-only on purpose: nothing in the app updates or deletes these rows,
+    so the timeline of an application can be trusted as the order things
+    happened. Summaries carry only what the application row already shows
+    (company, role, status, dates) - never notes, answers or JD text.
+    """
+    return insert(conn, "activity", {
+        "entity": entity, "entity_id": entity_id, "application_id": application_id,
+        "kind": kind, "summary": summary,
+        "detail": json.dumps(detail or {}, ensure_ascii=False),
+        "created_at": now() if at is None else at})
+
+
+def recent_activity(conn, application_id: int | None = None, limit: int = 20) -> list[dict]:
+    if application_id is None:
+        rows = query(conn, "SELECT * FROM activity ORDER BY created_at DESC, id DESC LIMIT ?", (limit,))
+    else:
+        rows = query(conn, "SELECT * FROM activity WHERE application_id = ? "
+                           "ORDER BY created_at DESC, id DESC LIMIT ?", (application_id, limit))
+    for r in rows:
+        try:
+            r["detail"] = json.loads(r["detail"] or "{}")
+        except ValueError:
+            r["detail"] = {}
+        r["label"] = ACTIVITY_LABEL.get(r["kind"], r["kind"])
+        r["at"] = _iso(r["created_at"])
+    return rows
+
+
+def _iso(ts: float) -> str:
+    import datetime as _dt
+    return _dt.datetime.fromtimestamp(ts).isoformat(timespec="seconds")
