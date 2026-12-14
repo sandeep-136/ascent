@@ -16,6 +16,7 @@ Rules (score order):
      Deadline passed, never applied     -> escalate: apply late or drop
   3. Follow-up due or overdue           -> follow up (draft only)
   4. Applied 7+ days ago, no follow-up  -> suggest a follow-up
+  4b. Stuck in OA/interview, nothing logged for 14+ days -> suggest a check-in
   5. Open user-created tasks by due date
   6. Quiet day fallback: prep the skill missing most often across recent
      JD analyses, and practice the interview category whose sessions are
@@ -31,6 +32,7 @@ from .. import db
 
 MAX_PLAN_ITEMS = 6
 FOLLOW_UP_AFTER_DAYS = 7
+QUIET_AFTER_DAYS = 14
 INTERVIEW_PREP_WINDOW_DAYS = 2
 DEADLINE_WINDOW_DAYS = 3
 RECENT_ANALYSES = 5
@@ -207,6 +209,34 @@ def build_plan(conn: sqlite3.Connection, today: dt.date | None = None) -> dict:
             })
             steps.append({"step": "rule_followup_suggest",
                           "detail": f"{app['company']}: applied {age}d ago -> suggest follow-up."})
+
+    # Rule 4b: an application that has been sitting in OA or interview with
+    # nothing logged for a while. The activity log is the honest clock here:
+    # an edit to a note is not progress, so the newest log entry (or the row's
+    # own updated_at when it has none) is when this application last moved.
+    covered = {i["ref_id"] for i in items if i["ref_kind"] == "application"}
+    last_logged = {r["application_id"]: r["last_at"] for r in db.query(
+        conn, "SELECT application_id, MAX(created_at) AS last_at FROM activity "
+              "WHERE application_id IS NOT NULL GROUP BY application_id")}
+    for app in applications:
+        if app["status"] not in ("oa", "interview") or app["id"] in covered:
+            continue
+        last = max(last_logged.get(app["id"], 0), app["updated_at"] or 0)
+        quiet = (today - dt.datetime.fromtimestamp(last).date()).days
+        if quiet >= QUIET_AFTER_DAYS:
+            items.append({
+                "title": f"Check in on {app['company']} - {app['role']} has sat in "
+                         f"'{app['status']}' for {quiet} days",
+                "kind": "checkin",
+                "ref_kind": "application", "ref_id": app["id"],
+                "due_date": today.isoformat(),
+                "score": 50,
+                "why": f"Nothing has been logged on this application for {quiet} day(s), "
+                       "so a short check-in or a status update keeps the pipeline honest.",
+            })
+            steps.append({"step": "rule_quiet_application",
+                          "detail": f"{app['company']} has been in '{app['status']}' with "
+                                    f"nothing logged for {quiet}d -> suggest a check-in."})
 
     # Rule 5: the owner's own open tasks
     for task in open_tasks:

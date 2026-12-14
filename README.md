@@ -21,9 +21,11 @@ A project by Sandeep Sagar
 ## What it does
 
 - **Daily plan** — a deterministic planner turns interviews, deadlines,
-  overdue follow-ups, JD-fit prep and practice into an ordered task list,
-  each with the reason it was scheduled. Re-running the plan never
-  duplicates tasks you already have.
+  overdue follow-ups, applications that have gone quiet, JD-fit prep and
+  practice into an ordered task list, each with the reason it was scheduled.
+  "Gone quiet" means an application sitting in OA or interview with nothing
+  logged on it for 14 days, judged from the activity log rather than from
+  edits. Re-running the plan never duplicates tasks you already have.
 - **Application tracker** — companies, roles, statuses, deadlines,
   follow-up dates and the pasted job description, all in one place.
 - **Prep sheet per application** — one page for one company: the must-have and

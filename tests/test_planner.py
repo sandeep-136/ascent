@@ -198,3 +198,48 @@ def test_plan_items_carry_deep_link_refs():
     iv_items = [i for i in plan["items"] if i["ref_kind"] == "interview_event"]
     assert app_items and all(i["ref_id"] == aid for i in app_items)
     assert iv_items and all(i["ref_id"] == iid for i in iv_items)
+
+
+def _epoch(day):
+    return dt.datetime.combine(day, dt.time(12, 0)).timestamp()
+
+
+def test_quiet_oa_application_gets_a_checkin():
+    conn = fresh_conn()
+    aid = db.insert(conn, "application", {
+        "company": "Northwind", "role": "Data Intern", "status": "oa",
+        "applied_on": ISO(TODAY - dt.timedelta(days=30)),
+        "created_at": _epoch(TODAY - dt.timedelta(days=30)),
+        "updated_at": _epoch(TODAY - dt.timedelta(days=25))})
+    db.log_activity(conn, "application", "status", "Moved to OA",
+                    entity_id=aid, application_id=aid,
+                    at=_epoch(TODAY - dt.timedelta(days=20)))
+    plan = planner.build_plan(conn, TODAY)
+    item = next(i for i in plan["items"] if i["kind"] == "checkin")
+    assert item["ref_id"] == aid
+    assert "20 days" in item["title"] and "Northwind" in item["title"]
+    assert "20 day(s)" in item["why"]
+    assert any(s["step"] == "rule_quiet_application" for s in plan["steps"])
+
+
+def test_recent_activity_suppresses_the_checkin():
+    conn = fresh_conn()
+    aid = db.insert(conn, "application", {
+        "company": "Initech", "role": "SDE Intern", "status": "interview",
+        "created_at": _epoch(TODAY - dt.timedelta(days=30)),
+        "updated_at": _epoch(TODAY - dt.timedelta(days=30))})
+    db.log_activity(conn, "application", "round_added", "Added a technical round",
+                    entity_id=aid, application_id=aid,
+                    at=_epoch(TODAY - dt.timedelta(days=3)))
+    plan = planner.build_plan(conn, TODAY)
+    assert not [i for i in plan["items"] if i["kind"] == "checkin"]
+
+
+def test_saved_application_does_not_get_a_checkin():
+    conn = fresh_conn()
+    db.insert(conn, "application", {
+        "company": "Umbrella", "role": "SDE Intern", "status": "saved",
+        "created_at": _epoch(TODAY - dt.timedelta(days=40)),
+        "updated_at": _epoch(TODAY - dt.timedelta(days=40))})
+    plan = planner.build_plan(conn, TODAY)
+    assert not [i for i in plan["items"] if i["kind"] == "checkin"]
