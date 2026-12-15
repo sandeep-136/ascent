@@ -161,7 +161,7 @@
   }
 .sync-note{margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(80,160,120,.15);border:1px solid rgba(80,160,120,.4);font-size:13.5px}
 .card{min-width:0}#app-list{overflow-x:auto}
-@media(max-width:520px){#app-list table{font-size:13px}#app-list td,#app-list th{padding:8px 4px}#app-list td.muted{font-size:12px}}
+@media(max-width:520px){#app-list table{font-size:13px}#app-list td,#app-list th{padding:8px 4px}#app-list td.muted{font-size:12px}#app-list .col-dates{display:none}}
 .flash{animation:flash 2.2s ease-out}@keyframes flash{0%,40%{background:rgba(255,200,60,.45)}100%{background:transparent}}
 </style>
 </head>
@@ -597,12 +597,12 @@ async function loadApps() {
   loadPipeline();
   const apps = await api("/api/applications");
   $("app-list").innerHTML = apps.length ? `<table>
-    <tr><th>Company</th><th>Status</th><th>Last activity</th><th>Dates</th><th></th></tr>
+    <tr><th>Company</th><th>Status</th><th>Last activity</th><th class="col-dates">Dates</th><th></th></tr>
     ${apps.map(a => `<tr id="app-row-${a.id}">
       <td><b>${esc(a.company)}</b><br><span class="muted">${esc(a.role)}</span></td>
       <td><span class="status-pill status-${esc(a.status)}">${esc(a.status)}</span></td>
       <td class="muted" title="Days since anything was logged on this application">${a.days_since_activity === 0 ? "today" : a.days_since_activity + "d"}${a.days_since_activity >= 14 && !["rejected", "withdrawn", "offer"].includes(a.status) ? ' <span class="chip dim">quiet</span>' : ""}</td>
-      <td class="muted">${a.deadline ? "deadline " + esc(a.deadline) + "<br>" : ""}${a.follow_up_due ? "follow-up " + esc(a.follow_up_due) : ""}</td>
+      <td class="muted col-dates">${a.deadline ? "deadline " + esc(a.deadline) + "<br>" : ""}${a.follow_up_due ? "follow-up " + esc(a.follow_up_due) : ""}</td>
       <td style="white-space:nowrap"><button class="ghost" onclick="openSheet(${a.id})">Prep sheet</button> <button class="ghost" onclick="delApp(${a.id})">✕</button></td>
     </tr>`).join("")}</table>`
     : `<div class="empty">No applications yet. Add your first one above.</div>`;
