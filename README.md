@@ -27,7 +27,8 @@ A project by Sandeep Sagar
   logged on it for 14 days, judged from the activity log rather than from
   edits. Re-running the plan never duplicates tasks you already have.
 - **Application tracker** — companies, roles, statuses, deadlines,
-  follow-up dates and the pasted job description, all in one place.
+  follow-up dates and the pasted job description, all in one place, with how
+  long it has been since anything was logged on each one.
 - **Prep sheet per application** — one page for one company: the must-have and
   nice-to-have gaps from its latest fit analysis, the upcoming rounds with days
   left, practice logged in the last 30 days, and a checklist in the order a

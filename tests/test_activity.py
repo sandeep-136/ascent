@@ -205,3 +205,48 @@ def test_activity_table_is_append_only_in_the_schema():
     assert "/api/applications/{aid}/activity" in paths
     for path in paths:
         assert not path.startswith("/api/activity/"), path
+
+
+def test_applications_list_reports_days_since_activity():
+    """The list itself shows how long an application has been quiet."""
+    import datetime as dt
+    from app import db as _db
+    c = _db.connect(os.environ["ASCENT_DB"])
+    try:
+        now = _db.now()
+        fresh = _db.insert(c, "application", {"company": "Fresh Co", "role": "Intern",
+                                              "status": "applied",
+                                              "created_at": now, "updated_at": now})
+        stale = _db.insert(c, "application", {"company": "Stale Co", "role": "Intern",
+                                              "status": "oa",
+                                              "created_at": now - 40 * 86400,
+                                              "updated_at": now - 40 * 86400})
+        _db.log_activity(c, "application", "created", "Saved Fresh Co - Intern",
+                         entity_id=fresh, application_id=fresh)
+        _db.log_activity(c, "application", "status", "Moved to OA",
+                         entity_id=stale, application_id=stale, at=now - 21 * 86400)
+    finally:
+        c.close()
+    rows = client.get("/api/applications").json()
+    by_company = {r["company"]: r for r in rows}
+    assert by_company["Fresh Co"]["days_since_activity"] == 0
+    assert by_company["Stale Co"]["days_since_activity"] == 21
+    assert by_company["Stale Co"]["last_activity_at"] is not None
+
+
+def test_days_since_activity_falls_back_to_the_row_when_nothing_is_logged():
+    import datetime as dt
+    from app import db as _db
+    c = _db.connect(os.environ["ASCENT_DB"])
+    try:
+        now = _db.now()
+        aid = _db.insert(c, "application", {"company": "Silent Co", "role": "Intern",
+                                            "status": "saved",
+                                            "created_at": now - 9 * 86400,
+                                            "updated_at": now - 9 * 86400})
+    finally:
+        c.close()
+    rows = client.get("/api/applications").json()
+    row = next(r for r in rows if r["company"] == "Silent Co")
+    assert row["last_activity_at"] is None
+    assert row["days_since_activity"] == 9

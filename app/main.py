@@ -1,5 +1,6 @@
 """Ascent - personal AI career agent. FastAPI application."""
 
+import datetime as dt
 import json
 import os
 
@@ -309,9 +310,24 @@ def delete_project(pid: int):
 
 @app.get("/api/applications")
 def list_applications():
+    """Every application, with how long since anything was logged on it.
+
+    The list is where a stale application should be visible, not only in the
+    daily plan: `days_since_activity` counts from the newest activity entry
+    (or the row's own updated_at when nothing has been logged), so a note edit
+    does not make an application look alive.
+    """
     c = conn()
     try:
-        return db.query(c, "SELECT * FROM application ORDER BY updated_at DESC")
+        rows = db.query(c, "SELECT a.*, "
+                           "(SELECT MAX(created_at) FROM activity WHERE application_id = a.id) "
+                           "AS last_activity_at "
+                           "FROM application a ORDER BY a.updated_at DESC")
+        today = dt.date.today()
+        for row in rows:
+            last = row.get("last_activity_at") or row.get("updated_at") or 0
+            row["days_since_activity"] = (today - dt.datetime.fromtimestamp(last).date()).days
+        return rows
     finally:
         c.close()
 
