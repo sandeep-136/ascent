@@ -253,10 +253,26 @@ The image is self-contained (embedding model included); no network calls
 are needed at runtime unless an LLM provider is configured. Deploys as-is
 on a free web-service tier such as Render.
 
+## Limits
+
+- **One person, one database.** There is no multi-user model: an owner access
+  code protects a single deployment, and every row belongs to that owner.
+- **The planner is rules, not a model.** It orders what you have logged and
+  says why; it knows nothing you have not entered.
+- **Fit analysis is lexical.** Skills are matched against a curated lexicon,
+  so it measures word overlap with a job description, not understanding of it.
+- **LLM features are optional.** Without a key the core product works offline;
+  on the public demo they are switched off entirely.
+- **The evals are regression guards, not validation.** The fixtures were
+  written by the same person as the matcher, so they catch regressions and
+  prove nothing about performance on unseen job descriptions.
+- **Free-tier hosting sleeps.** The public demo can take up to a minute to
+  wake, and it ships with fictional sample data, read-only.
+
 ## Tests and evaluations
 
 ```bash
-python -m pytest tests/ -q     # 167 tests: planner, fit, priority split, prep sheet, interview, skill matcher, privacy guard, API, LLM flow
+python -m pytest tests/ -q     # 170 tests: planner, fit, priority split, prep sheet, interview, skill matcher, privacy guard, API, LLM flow
 python evals/run_evals.py      # extraction (3 sets) / priority (v4) / planner-ordering / fit fixtures
 ```
 
