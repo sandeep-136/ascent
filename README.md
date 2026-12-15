@@ -18,7 +18,7 @@ A project by Sandeep Sagar
   <img src="docs/screenshots/today-plan.png" alt="Ascent - today's plan, built from deadlines and interviews, each item with its reason" width="720">
 </p>
 
-## What it does
+## What it is
 
 - **Daily plan** — a deterministic planner turns interviews, deadlines,
   overdue follow-ups, applications that have gone quiet, JD-fit prep and
@@ -217,7 +217,7 @@ Python · FastAPI · SQLite · scikit-learn · ONNX Runtime (all-MiniLM-L6-v2,
 LLM provider is pluggable: Gnani Vachana (OpenAI-compatible) or any
 OpenAI-compatible endpoint, via environment variables.
 
-## Running locally
+## How to run it
 
 ```bash
 pip install -r requirements.txt
