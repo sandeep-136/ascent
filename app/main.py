@@ -332,6 +332,32 @@ def list_applications():
         c.close()
 
 
+@app.get("/api/applications/{aid}")
+def get_application(aid: int):
+    """One application, in the same shape the list returns.
+
+    Before this route existed, /api/applications/{aid} answered 405 for a read,
+    which reads like "wrong method" rather than "no such application". The list
+    already derives days_since_activity from the newest activity entry, so a
+    client that opens one application gets the same field instead of
+    recomputing it.
+    """
+    c = conn()
+    try:
+        row = db.get(c, "application", aid)
+        if not row:
+            raise HTTPException(404, "application not found")
+        last = db.query(c, "SELECT MAX(created_at) AS t FROM activity WHERE application_id = ?",
+                        (aid,))
+        last_at = (last[0].get("t") if last else None) or row.get("updated_at") or 0
+        row["last_activity_at"] = last_at
+        row["days_since_activity"] = (dt.date.today()
+                                      - dt.datetime.fromtimestamp(last_at).date()).days
+        return row
+    finally:
+        c.close()
+
+
 @app.post("/api/applications", status_code=201)
 def add_application(body: ApplicationIn):
     c = conn()
@@ -712,7 +738,7 @@ def mock_session_state(sid: int):
         try:
             return interview.session_state(c, sid)
         except KeyError as exc:
-            raise HTTPException(404, str(exc))
+            raise HTTPException(404, str(exc).strip("'\""))
     finally:
         c.close()
 
