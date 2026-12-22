@@ -39,6 +39,30 @@ class ApplicationsCsv(unittest.TestCase):
         self.assertIn('"Acme, Inc"', row)
         self.assertIn('"said ""hi""', row)
 
+    def test_a_cell_that_looks_like_a_formula_is_neutralised(self):
+        self.add(company="=HYPERLINK(\"http://x\",\"click\")", role="+Sum(A1)",
+                 notes="@user said hi", source="-2+3")
+        row = csv_export.applications_csv(self.conn).strip().split("\n")[1]
+        self.assertIn("'=HYPERLINK(", row)
+        self.assertIn("'+Sum(A1)", row)
+        self.assertIn("'@user said hi", row)
+        self.assertIn("'-2+3", row)
+        self.assertNotIn(",=HYPERLINK", row)
+
+    def test_a_formula_hidden_behind_a_space_is_still_neutralised(self):
+        self.add(company="  =1+1")
+        row = csv_export.applications_csv(self.conn).strip().split("\n")[1]
+        self.assertIn("'  =1+1", row)
+
+    def test_ordinary_text_dates_and_links_are_left_alone(self):
+        self.add(company="Acme Corp", applied_on="2026-12-01",
+                 url="https://example.com/job?id=1")
+        row = csv_export.applications_csv(self.conn).strip().split("\n")[1]
+        self.assertIn("Acme Corp", row)
+        self.assertIn("2026-12-01", row)
+        self.assertIn("https://example.com/job?id=1", row)
+        self.assertNotIn("'Acme", row)
+
     def test_dates_are_carried_and_missing_ones_stay_empty(self):
         self.add(company="Dated", applied_on="2026-12-01", deadline=None, follow_up_due="2026-12-20")
         row = csv_export.applications_csv(self.conn).strip().split("\n")[1].split(",")

@@ -152,8 +152,10 @@ A project by Sandeep Sagar
   application (company, role, status, applied date, deadline, follow-up date,
   source, link, notes), in the order you added them. Same read-only rule: it
   reads the application table and writes nothing. Commas, quotes and line
-  breaks inside a note are quoted properly, so the file opens cleanly in a
-  spreadsheet.
+  breaks inside a note are quoted properly, and a free-text cell that starts
+  like a formula (`=`, `+`, `-`, `@`, even behind a leading space) gets a
+  leading apostrophe so a spreadsheet treats it as text instead of evaluating
+  it on open.
 
 - **Optional LLM features** — an AI prep brief for a fit analysis and AI
   feedback on a practice answer. These are layered on top of the

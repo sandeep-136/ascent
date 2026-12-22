@@ -14,6 +14,20 @@ from . import db
 COLUMNS = ["id", "company", "role", "status", "applied_on", "deadline",
            "follow_up_due", "source", "url", "notes"]
 
+# A spreadsheet treats a cell that starts with one of these as a formula, so a
+# company name like "=HYPERLINK(...)" would be evaluated on open. Quoting the
+# cell is not enough on its own: the leading apostrophe marks the value as text.
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def safe_cell(value) -> str:
+    """Free text as a spreadsheet-safe cell: formula-looking values get a leading '."""
+    text = "" if value is None else str(value)
+    probe = text.lstrip(" \t\r\n")
+    starts_like_formula = text[:1] in _FORMULA_START or (
+        probe[:1] in ("=", "+", "-", "@") and probe != text)
+    return "'" + text if starts_like_formula else text
+
 
 def applications_csv(conn) -> str:
     """Every application as CSV text, header first. Empty tracker gives just the header."""
@@ -27,6 +41,6 @@ def applications_csv(conn) -> str:
                             quoting=csv.QUOTE_MINIMAL)
     writer.writeheader()
     for row in rows:
-        writer.writerow({column: ("" if row.get(column) is None else row.get(column))
+        writer.writerow({column: (row.get("id") if column == "id" else safe_cell(row.get(column)))
                          for column in COLUMNS})
     return buffer.getvalue()
