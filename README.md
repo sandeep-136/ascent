@@ -148,6 +148,12 @@ A project by Sandeep Sagar
   trace. It is read-only, needs your login, and leaves out the seeded
   question bank and the passphrase hash, salt and session secret.
   There is no import yet.
+- **Applications as CSV** — next to the backup button, one spreadsheet row per
+  application (company, role, status, applied date, deadline, follow-up date,
+  source, link, notes), in the order you added them. Same read-only rule: it
+  reads the application table and writes nothing. Commas, quotes and line
+  breaks inside a note are quoted properly, so the file opens cleanly in a
+  spreadsheet.
 
 - **Optional LLM features** — an AI prep brief for a fit analysis and AI
   feedback on a practice answer. These are layered on top of the

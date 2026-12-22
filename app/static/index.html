@@ -386,6 +386,7 @@
     <h2>Back up your data</h2>
     <p class="muted">Downloads one JSON file with your profile, applications, rounds, tasks, practice answers and analyses. It leaves your passphrase out and changes nothing.</p>
     <button class="ghost" id="export-btn">Download backup (JSON)</button>
+    <button class="ghost" id="csv-btn">Download applications (CSV)</button>
     <span class="why" id="export-msg"></span>
   </div>
   <div class="banner" id="profile-privacy-note">Your details stay in this private workspace. They are compared locally and are never sent to an LLM provider. Delete anything any time.</div>
@@ -1082,6 +1083,24 @@ $("ics-btn").onclick = async () => {
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
     $("ics-msg").textContent = n === "0" ? " Nothing upcoming to add." : ` Saved ${n} event${n === "1" ? "" : "s"}.`;
   } catch (e) { $("ics-msg").textContent = " Could not create the file."; }
+};
+
+/* APPLICATIONS CSV */
+$("csv-btn").onclick = async () => {
+  $("export-msg").textContent = " Preparing the CSV…";
+  try {
+    const r = await fetch("/api/export/applications.csv", {headers: {"X-Ascent-Client": "1"}});
+    if (!r.ok) throw new Error(r.status);
+    const blob = await r.blob();
+    const name = (r.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = name ? name[1] : "ascent-applications.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    const text = await blob.text();
+    const rows = Math.max(0, text.trim().split("\n").length - 1);
+    $("export-msg").textContent = ` Saved ${rows} applications.`;
+  } catch (e) { $("export-msg").textContent = " Could not export the CSV."; }
 };
 
 /* EXPORT */

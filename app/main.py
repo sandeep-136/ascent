@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, calendar_ics, db, export
+from . import auth, calendar_ics, csv_export, db, export
 from .agent import crunch, fit, interview, pipeline, planner, prep, prep_sheet, review, sync
 
 KIND_WORD = {"phone": "Phone screen", "oa": "Online assessment",
@@ -783,6 +783,19 @@ def export_all():
         stamp = body["exported_at"][:10]
         return JSONResponse(body, headers={
             "Content-Disposition": f'attachment; filename="ascent-export-{stamp}.json"',
+            "Cache-Control": "no-store"})
+    finally:
+        c.close()
+
+
+@app.get("/api/export/applications.csv")
+def export_applications_csv():
+    c = conn()
+    try:
+        text = csv_export.applications_csv(c)
+        stamp = dt.date.today().isoformat()
+        return Response(text, media_type="text/csv; charset=utf-8", headers={
+            "Content-Disposition": f'attachment; filename="ascent-applications-{stamp}.csv"',
             "Cache-Control": "no-store"})
     finally:
         c.close()
