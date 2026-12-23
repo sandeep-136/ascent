@@ -387,6 +387,8 @@
     <p class="muted">Downloads one JSON file with your profile, applications, rounds, tasks, practice answers and analyses. It leaves your passphrase out and changes nothing.</p>
     <button class="ghost" id="export-btn">Download backup (JSON)</button>
     <button class="ghost" id="csv-btn">Download applications (CSV)</button>
+    <label class="ghost" for="csv-file" style="cursor:pointer">Import applications (CSV)</label>
+    <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
     <span class="why" id="export-msg"></span>
   </div>
   <div class="banner" id="profile-privacy-note">Your details stay in this private workspace. They are compared locally and are never sent to an LLM provider. Delete anything any time.</div>
@@ -1101,6 +1103,32 @@ $("csv-btn").onclick = async () => {
     const rows = Math.max(0, text.trim().split("\n").length - 1);
     $("export-msg").textContent = ` Saved ${rows} applications.`;
   } catch (e) { $("export-msg").textContent = " Could not export the CSV."; }
+};
+
+$("csv-file").onchange = async (event) => {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  $("export-msg").textContent = " Reading the file…";
+  try {
+    const text = await file.text();
+    const r = await fetch("/api/import/applications.csv", {
+      method: "POST", headers: {"Content-Type": "text/csv", "X-Ascent-Client": "1"}, body: text});
+    const data = await r.json();
+    if (!r.ok) {
+      const detail = (data.detail && (data.detail.detail || data.detail.error)) || "the file could not be read";
+      throw new Error(detail);
+    }
+    const bits = [`Imported ${data.added}`];
+    if (data.duplicates) bits.push(`${data.duplicates} already there`);
+    if (data.invalid) bits.push(`${data.invalid} row${data.invalid === 1 ? "" : "s"} skipped`);
+    if (data.errors && data.errors.length) bits.push(`${data.errors.length} line${data.errors.length === 1 ? "" : "s"} flagged`);
+    $("export-msg").textContent = ` ${bits.join(", ")}.`;
+    loadApps();
+  } catch (e) {
+    $("export-msg").textContent = ` ${e.message || "Could not import the CSV."}`;
+  } finally {
+    event.target.value = "";
+  }
 };
 
 /* EXPORT */

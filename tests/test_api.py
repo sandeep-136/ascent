@@ -156,3 +156,30 @@ def test_logging_rejection_closes_application_and_notice_absent_when_no_change()
 def test_round_without_application_changes_nothing():
     r = client.post("/api/interviews", json={"company": "Loose Co", "kind": "phone", "scheduled_at": "2026-12-03T10:00"})
     assert r.json()["application_change"] is None
+
+
+def test_import_applications_csv_round_trip():
+    """The CSV this app exports can be read back in, and importing twice adds nothing."""
+    client.post("/api/applications", json={"company": "Roundtrip Co", "role": "SDE Intern",
+                                           "status": "applied", "notes": "=1+1"})
+    exported = client.get("/api/export/applications.csv")
+    assert exported.status_code == 200
+    assert "'=1+1" in exported.text
+
+    r = client.post("/api/import/applications.csv", content=exported.text,
+                    headers={"Content-Type": "text/csv"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["added"] == 0 and body["duplicates"] >= 1
+
+    r2 = client.post("/api/import/applications.csv", content="role,status\nIntern,saved\n",
+                     headers={"Content-Type": "text/csv"})
+    assert r2.status_code == 400
+    assert r2.json()["detail"]["error"] == "bad_csv"
+
+
+def test_import_rejects_an_unreadable_file_and_writes_nothing():
+    before = client.get("/api/applications").json()
+    r = client.post("/api/import/applications.csv", content="", headers={"Content-Type": "text/csv"})
+    assert r.status_code == 400
+    assert client.get("/api/applications").json() == before

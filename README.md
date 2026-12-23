@@ -156,6 +156,14 @@ A project by Sandeep Sagar
   like a formula (`=`, `+`, `-`, `@`, even behind a leading space) gets a
   leading apostrophe so a spreadsheet treats it as text instead of evaluating
   it on open.
+- **Import that CSV back** — the same panel takes the file again
+  (`POST /api/import/applications.csv`). A cell the export escaped loses
+  exactly one apostrophe, so a round trip does not keep adding them; a row
+  whose company and role are already in the tracker is skipped, so importing
+  the same file twice adds nothing; a row without both is reported and not
+  stored; a date that is not `YYYY-MM-DD` is cleared and flagged; an unknown
+  status falls back to `saved`. A file whose header has no `company` or `role`
+  column is refused before anything is written.
 
 - **Optional LLM features** — an AI prep brief for a fit analysis and AI
   feedback on a practice answer. These are layered on top of the

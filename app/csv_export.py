@@ -17,7 +17,9 @@ COLUMNS = ["id", "company", "role", "status", "applied_on", "deadline",
 # A spreadsheet treats a cell that starts with one of these as a formula, so a
 # company name like "=HYPERLINK(...)" would be evaluated on open. Quoting the
 # cell is not enough on its own: the leading apostrophe marks the value as text.
-_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+# A cell that already starts with an apostrophe is escaped too, so importing can
+# tell an escaped "=" from a value that really begins with "'".
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r", "'")
 
 
 def safe_cell(value) -> str:

@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, calendar_ics, csv_export, db, export
+from . import auth, calendar_ics, csv_export, csv_import, db, export
 from .agent import crunch, fit, interview, pipeline, planner, prep, prep_sheet, review, sync
 
 KIND_WORD = {"phone": "Phone screen", "oa": "Online assessment",
@@ -784,6 +784,24 @@ def export_all():
         return JSONResponse(body, headers={
             "Content-Disposition": f'attachment; filename="ascent-export-{stamp}.json"',
             "Cache-Control": "no-store"})
+    finally:
+        c.close()
+
+
+@app.post("/api/import/applications.csv")
+async def import_applications_csv(request: Request):
+    """Take back a CSV this app exported, or a spreadsheet saved in the same shape.
+
+    Nothing is written when the header is unreadable, and a row already in the
+    tracker is skipped rather than added twice, so importing the same file twice
+    is harmless.
+    """
+    raw = (await request.body()).decode("utf-8-sig", "replace")
+    c = conn()
+    try:
+        return csv_import.import_applications(c, raw)
+    except ValueError as error:
+        raise HTTPException(400, {"error": "bad_csv", "detail": str(error)})
     finally:
         c.close()
 
