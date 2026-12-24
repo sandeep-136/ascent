@@ -183,3 +183,15 @@ def test_import_rejects_an_unreadable_file_and_writes_nothing():
     r = client.post("/api/import/applications.csv", content="", headers={"Content-Type": "text/csv"})
     assert r.status_code == 400
     assert client.get("/api/applications").json() == before
+
+
+def test_search_route_finds_an_application_and_ignores_a_blank_query():
+    client.post("/api/applications", json={"company": "Searchable Systems", "role": "SDE Intern",
+                                           "status": "applied", "notes": "met the team at a meetup"})
+    r = client.get("/api/search", params={"q": "searchable"})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["total"] >= 1
+    assert any(hit["company"] == "Searchable Systems" for hit in body["applications"])
+    blank = client.get("/api/search", params={"q": "  "}).json()
+    assert blank["total"] == 0

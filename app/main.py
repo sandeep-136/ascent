@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, calendar_ics, csv_export, csv_import, db, export
+from . import auth, calendar_ics, csv_export, csv_import, db, export, search
 from .agent import crunch, fit, interview, pipeline, planner, prep, prep_sheet, review, sync
 
 KIND_WORD = {"phone": "Phone screen", "oa": "Online assessment",
@@ -802,6 +802,20 @@ async def import_applications_csv(request: Request):
         return csv_import.import_applications(c, raw)
     except ValueError as error:
         raise HTTPException(400, {"error": "bad_csv", "detail": str(error)})
+    finally:
+        c.close()
+
+
+@app.get("/api/search")
+def search_everything(q: str = ""):
+    """One box over applications, interview rounds and tasks.
+
+    Read-only and safe on the demo: it returns only rows the caller could
+    already list, with the field that matched and a snippet around it.
+    """
+    c = conn()
+    try:
+        return search.search(c, q)
     finally:
         c.close()
 

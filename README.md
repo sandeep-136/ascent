@@ -156,6 +156,10 @@ A project by Sandeep Sagar
   like a formula (`=`, `+`, `-`, `@`, even behind a leading space) gets a
   leading apostrophe so a spreadsheet treats it as text instead of evaluating
   it on open.
+- **One search box** (`GET /api/search?q=`) over applications, interview
+  rounds and tasks. Each hit says which field matched and shows a snippet
+  around the word rather than repeating the row, so a match buried in a note is
+  visible as such.
 - **Import that CSV back** — the same panel takes the file again
   (`POST /api/import/applications.csv`). A cell the export escaped loses
   exactly one apostrophe, so a round trip does not keep adding them; a row

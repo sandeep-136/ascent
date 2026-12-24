@@ -286,6 +286,8 @@
   </div>
   <div class="card">
     <h2>Tracked applications</h2>
+    <input id="search-box" type="search" placeholder="Search companies, roles, notes, rounds, tasks" style="width:100%;padding:9px 11px;border:1px solid #ddd;border-radius:8px;font:inherit;margin:0 0 10px">
+    <div id="search-out"></div>
     <div id="app-list"></div>
     <div style="margin-top:12px"><button class="ghost" id="ics-btn">Download dates (.ics)</button>
       <span class="why" id="ics-msg"></span>
@@ -595,6 +597,35 @@ $("save-app").onclick = async () => {
   ["app-company","app-role","app-url","app-source","app-jd","app-applied","app-deadline","app-followup"].forEach(i => $(i).value = "");
   loadApps();
 };
+
+/* SEARCH */
+let searchTimer = null;
+$("search-box").addEventListener("input", (event) => {
+  const q = event.target.value.trim();
+  clearTimeout(searchTimer);
+  if (!q) { $("search-out").innerHTML = ""; $("app-list").style.display = ""; return; }
+  searchTimer = setTimeout(async () => {
+    try {
+      const r = await api(`/api/search?q=${encodeURIComponent(q)}`);
+      $("app-list").style.display = "none";
+      const rows = [];
+      for (const a of r.applications) {
+        rows.push(`<li><b>${esc(a.company)}</b> — ${esc(a.role)} <span class="muted">${esc(a.status)}</span><br><span class="muted">${esc(a.snippet)}</span> <button class="ghost" onclick="openSheet(${a.id})">Prep sheet</button></li>`);
+      }
+      for (const e of r.rounds) {
+        rows.push(`<li><b>${esc(e.company)}</b> — ${esc(e.kind)} round <span class="muted">${esc((e.scheduled_at || "").slice(0, 10))}</span><br><span class="muted">${esc(e.snippet)}</span></li>`);
+      }
+      for (const t of r.tasks) {
+        rows.push(`<li>Task: <b>${esc(t.title)}</b> <span class="muted">${esc(t.status)}${t.due_date ? " · due " + esc(t.due_date) : ""}</span></li>`);
+      }
+      $("search-out").innerHTML = rows.length
+        ? `<ul class="why" style="margin:0 0 12px">${rows.join("")}</ul>`
+        : `<div class="empty" style="margin-bottom:12px">Nothing matches "${esc(q)}".</div>`;
+    } catch (e) {
+      $("search-out").innerHTML = `<div class="empty">Search failed: ${esc(e.message)}</div>`;
+    }
+  }, 250);
+});
 
 async function loadApps() {
   loadPipeline();
