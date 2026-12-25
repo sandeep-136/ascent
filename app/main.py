@@ -176,6 +176,7 @@ class ApplicationIn(BaseModel):
     follow_up_due: str | None = None
     jd_text: str = ""
     notes: str = ""
+    allow_duplicate: bool = False
 
 class InterviewEventIn(BaseModel):
     application_id: int | None = None
@@ -358,12 +359,35 @@ def get_application(aid: int):
         c.close()
 
 
+def _match_key(text: str) -> str:
+    """Company or role as it is compared: case folded, whitespace collapsed."""
+    return " ".join((text or "").split()).lower()
+
+
 @app.post("/api/applications", status_code=201)
 def add_application(body: ApplicationIn):
+    """Save one application, refusing a company-and-role pair already on the list.
+
+    Applying to the same company twice for different roles is normal, so the
+    check is on the pair, case- and space-insensitive. A caller that really
+    means it can pass allow_duplicate.
+    """
     c = conn()
     try:
+        rows = db.query(c, "SELECT id, company, role, status FROM application ORDER BY id ASC")
+        wanted = (_match_key(body.company), _match_key(body.role))
+        found = next((row for row in rows
+                      if (_match_key(row["company"]), _match_key(row["role"])) == wanted), None)
+        if found and not body.allow_duplicate:
+            raise HTTPException(409, {"error": "duplicate_application",
+                                      "existing_id": found["id"],
+                                      "company": found["company"],
+                                      "role": found["role"],
+                                      "status": found["status"]})
         now = db.now()
-        aid = db.insert(c, "application", {**body.model_dump(),
+        payload = body.model_dump()
+        payload.pop("allow_duplicate", None)
+        aid = db.insert(c, "application", {**payload,
                                            "created_at": now, "updated_at": now})
         db.log_activity(c, "application", "created",
                         "Saved %s - %s" % (body.company, body.role),
@@ -383,6 +407,7 @@ def put_application(aid: int, body: ApplicationIn):
         if not old:
             raise HTTPException(404, "application not found")
         new = body.model_dump()
+        new.pop("allow_duplicate", None)  # a request flag, not a column
         db.update(c, "application", aid, {**new, "updated_at": db.now()})
         changed = sorted(k for k, v in new.items() if (old.get(k) or "") != (v or ""))
         if old.get("status") != new.get("status"):

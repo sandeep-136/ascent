@@ -156,6 +156,11 @@ A project by Sandeep Sagar
   like a formula (`=`, `+`, `-`, `@`, even behind a leading space) gets a
   leading apostrophe so a spreadsheet treats it as text instead of evaluating
   it on open.
+- **Duplicates are refused, not silently stored** — saving an application
+  whose company and role are already on the list answers 409 with the existing
+  application's id (case folded, whitespace collapsed), and the form offers to
+  open it or to add a second one on purpose (`allow_duplicate`). A different
+  role at the same company is not a duplicate.
 - **One search box** (`GET /api/search?q=`) over applications, interview
   rounds and tasks. Each hit says which field matched and shows a snippet
   around the word rather than repeating the row, so a match buried in a note is

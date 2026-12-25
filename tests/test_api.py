@@ -125,7 +125,10 @@ def test_interview_round_crud_and_outcome():
 
 # ---- status sync from interview rounds ----
 def _app(status):
-    r = client.post("/api/applications", json={"company": "Sample Co", "role": "SDE Intern", "status": status})
+    # The fixture makes many applications with the same company and role on purpose,
+    # so it passes allow_duplicate: the duplicate guard is a product rule, not a test one.
+    r = client.post("/api/applications", json={"company": "Sample Co", "role": "SDE Intern",
+                                               "status": status, "allow_duplicate": True})
     return r.json()["id"]
 
 
@@ -195,3 +198,31 @@ def test_search_route_finds_an_application_and_ignores_a_blank_query():
     assert any(hit["company"] == "Searchable Systems" for hit in body["applications"])
     blank = client.get("/api/search", params={"q": "  "}).json()
     assert blank["total"] == 0
+
+
+def test_saving_the_same_company_and_role_twice_is_refused_with_a_pointer():
+    first = client.post("/api/applications", json={"company": "Twin Systems", "role": "SDE Intern",
+                                                   "status": "applied"})
+    assert first.status_code == 201
+    again = client.post("/api/applications", json={"company": "  twin   systems ", "role": "sde intern"})
+    assert again.status_code == 409
+    detail = again.json()["detail"]
+    assert detail["error"] == "duplicate_application"
+    assert detail["existing_id"] == first.json()["id"]
+
+
+def test_a_different_role_at_the_same_company_is_not_a_duplicate():
+    client.post("/api/applications", json={"company": "Multi Systems", "role": "SDE Intern"})
+    other = client.post("/api/applications", json={"company": "Multi Systems", "role": "Data Intern"})
+    assert other.status_code == 201
+
+
+def test_allow_duplicate_lets_a_repeat_through_and_is_not_stored():
+    client.post("/api/applications", json={"company": "Stubborn Ltd", "role": "SDE Intern"})
+    again = client.post("/api/applications", json={"company": "Stubborn Ltd", "role": "SDE Intern",
+                                                   "allow_duplicate": True})
+    assert again.status_code == 201
+    listed = client.get("/api/applications").json()
+    stored = [row for row in listed if row["company"] == "Stubborn Ltd"]
+    assert len(stored) == 2
+    assert all("allow_duplicate" not in row for row in stored)

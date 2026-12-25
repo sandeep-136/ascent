@@ -273,7 +273,8 @@
     </div>
     <label>Job description (paste full text)</label>
     <textarea id="app-jd" placeholder="Paste the job description here — it powers the fit analysis."></textarea>
-    <div style="margin-top:12px"><button class="act" id="save-app">Save application</button></div>
+    <div style="margin-top:12px"><button class="act" id="save-app">Save application</button>
+      <span class="why" id="app-save-msg"></span></div>
   </div>
   <div class="card" id="pipe-card">
     <h2>Pipeline</h2>
@@ -593,7 +594,25 @@ $("save-app").onclick = async () => {
     jd_text: $("app-jd").value.trim(),
   };
   if (!body.company || !body.role) return alert("Company and role are needed.");
-  await api("/api/applications", {method: "POST", body: JSON.stringify(body)});
+  $("app-save-msg").textContent = " Saving…";
+  const r = await fetch("/api/applications", {
+    method: "POST", headers: {"Content-Type": "application/json", "X-Ascent-Client": "1"},
+    body: JSON.stringify(body)});
+  if (r.status === 409) {
+    const d = await r.json().catch(() => ({}));
+    const info = (d.detail || {});
+    $("app-save-msg").innerHTML = ` You already track <b>${esc(info.company || body.company)}</b> — ${esc(info.role || body.role)} (${esc(info.status || "")}). ` +
+      `<button class="ghost" onclick="openSheet(${Number(info.existing_id)})">Open it</button> ` +
+      `<button class="ghost" id="app-save-anyway">Add anyway</button>`;
+    $("app-save-anyway").onclick = async () => {
+      await api("/api/applications", {method: "POST", body: JSON.stringify({...body, allow_duplicate: true})});
+      $("app-save-msg").textContent = " Saved a second one.";
+      loadApps();
+    };
+    return;
+  }
+  if (!r.ok) { $("app-save-msg").textContent = " Could not save that application."; return; }
+  $("app-save-msg").textContent = " Saved.";
   ["app-company","app-role","app-url","app-source","app-jd","app-applied","app-deadline","app-followup"].forEach(i => $(i).value = "");
   loadApps();
 };
