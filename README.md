@@ -156,6 +156,10 @@ A project by Sandeep Sagar
   like a formula (`=`, `+`, `-`, `@`, even behind a leading space) gets a
   leading apostrophe so a spreadsheet treats it as text instead of evaluating
   it on open.
+- **A data check** (`GET /api/data-check`) looks for the inconsistencies a
+  tracker accumulates: the same company and role saved twice, a round whose
+  application is gone, a task pointing at a row that no longer exists, and an
+  application nothing was ever logged against. It reports and never repairs.
 - **Duplicates are refused, not silently stored** — saving an application
   whose company and role are already on the list answers 409 with the existing
   application's id (case folded, whitespace collapsed), and the form offers to

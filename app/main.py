@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, calendar_ics, csv_export, csv_import, db, export, search
+from . import auth, calendar_ics, csv_export, csv_import, data_check, db, export, search
 from .agent import crunch, fit, interview, pipeline, planner, prep, prep_sheet, review, sync
 
 KIND_WORD = {"phone": "Phone screen", "oa": "Online assessment",
@@ -827,6 +827,16 @@ async def import_applications_csv(request: Request):
         return csv_import.import_applications(c, raw)
     except ValueError as error:
         raise HTTPException(400, {"error": "bad_csv", "detail": str(error)})
+    finally:
+        c.close()
+
+
+@app.get("/api/data-check")
+def data_check_report():
+    """Look for inconsistencies in the tracker's own rows. Read-only: it repairs nothing."""
+    c = conn()
+    try:
+        return data_check.check(c)
     finally:
         c.close()
 

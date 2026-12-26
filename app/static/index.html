@@ -290,6 +290,9 @@
     <input id="search-box" type="search" placeholder="Search companies, roles, notes, rounds, tasks" style="width:100%;padding:9px 11px;border:1px solid #ddd;border-radius:8px;font:inherit;margin:0 0 10px">
     <div id="search-out"></div>
     <div id="app-list"></div>
+    <div style="margin-top:12px"><button class="ghost" id="data-check">Check the data</button>
+      <span class="why" id="data-check-msg"></span></div>
+    <div id="data-check-out"></div>
     <div style="margin-top:12px"><button class="ghost" id="ics-btn">Download dates (.ics)</button>
       <span class="why" id="ics-msg"></span>
       <div class="why">Upcoming deadlines, follow-up dates and rounds, for your phone or Google Calendar. Past dates and closed applications are left out.</div></div>
@@ -615,6 +618,27 @@ $("save-app").onclick = async () => {
   $("app-save-msg").textContent = " Saved.";
   ["app-company","app-role","app-url","app-source","app-jd","app-applied","app-deadline","app-followup"].forEach(i => $(i).value = "");
   loadApps();
+};
+
+/* DATA CHECK */
+$("data-check").onclick = async () => {
+  $("data-check-msg").textContent = " Checking…";
+  try {
+    const r = await api("/api/data-check");
+    $("data-check-msg").textContent = r.total === 0
+      ? ` Clean: ${r.checked.applications} applications, nothing inconsistent.`
+      : ` ${r.total} thing${r.total === 1 ? "" : "s"} worth a look.`;
+    const block = (title, rows, line) => rows.length
+      ? `<h3 style="margin:12px 0 4px;font-size:14px">${title} (${rows.length})</h3><ul class="why">${rows.slice(0, 6).map(line).join("")}</ul>` : "";
+    $("data-check-out").innerHTML = r.total === 0 ? "" : [
+      block("Same company and role twice", r.issues.duplicates, d => `<li><b>${esc(d.company)}</b> — ${esc(d.role)} <span class="muted">ids ${d.ids.join(", ")}</span></li>`),
+      block("Rounds whose application is gone", r.issues.orphan_rounds, e => `<li>${esc(e.company)} — ${esc(e.kind || e.role || "round")} <span class="muted">${esc((e.scheduled_at || "").slice(0, 10))}</span></li>`),
+      block("Tasks pointing at a row that is not there", r.issues.dangling_tasks, t => `<li>${esc(t.title)} <span class="muted">${esc(t.ref_kind)} #${esc(t.ref_id)}</span></li>`),
+      block("Applications with nothing logged", r.issues.without_activity, a => `<li><b>${esc(a.company)}</b> — ${esc(a.role)} <span class="muted">${esc(a.status)}</span></li>`),
+    ].join("");
+  } catch (e) {
+    $("data-check-msg").textContent = ` Could not check: ${e.message}`;
+  }
 };
 
 /* SEARCH */

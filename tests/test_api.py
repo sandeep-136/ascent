@@ -226,3 +226,13 @@ def test_allow_duplicate_lets_a_repeat_through_and_is_not_stored():
     stored = [row for row in listed if row["company"] == "Stubborn Ltd"]
     assert len(stored) == 2
     assert all("allow_duplicate" not in row for row in stored)
+
+
+def test_data_check_route_reports_and_repairs_nothing():
+    before = client.get("/api/applications").json()
+    r = client.get("/api/data-check")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["checked"]["applications"] == len(before)
+    assert set(body["counts"]) == {"duplicates", "orphan_rounds", "dangling_tasks", "without_activity"}
+    assert client.get("/api/applications").json() == before
