@@ -236,3 +236,14 @@ def test_data_check_route_reports_and_repairs_nothing():
     assert body["checked"]["applications"] == len(before)
     assert set(body["counts"]) == {"duplicates", "orphan_rounds", "dangling_tasks", "without_activity"}
     assert client.get("/api/applications").json() == before
+
+
+def test_weekly_route_reports_the_last_seven_days():
+    r = client.get("/api/weekly")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["window_days"] == 7
+    assert len(body["by_day"]) == 7
+    assert set(body["counts"]) == {"applications_added", "status_changes", "rounds_added",
+                                   "rounds_completed", "practice_sessions", "tasks_completed"}
+    assert client.get("/api/weekly", params={"days": 500}).json()["window_days"] == 90

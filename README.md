@@ -156,6 +156,10 @@ A project by Sandeep Sagar
   like a formula (`=`, `+`, `-`, `@`, even behind a leading space) gets a
   leading apostrophe so a spreadsheet treats it as text instead of evaluating
   it on open.
+- **This week** (`GET /api/weekly`) — one line over the tracked applications:
+  applications added, status changes from the activity log, rounds added and
+  finished, practice sessions with their average self-rating, and tasks actually
+  completed, with a per-day count for the last seven days.
 - **A data check** (`GET /api/data-check`) looks for the inconsistencies a
   tracker accumulates: the same company and role saved twice, a round whose
   application is gone, a task pointing at a row that no longer exists, and an

@@ -290,6 +290,7 @@
     <input id="search-box" type="search" placeholder="Search companies, roles, notes, rounds, tasks" style="width:100%;padding:9px 11px;border:1px solid #ddd;border-radius:8px;font:inherit;margin:0 0 10px">
     <div id="search-out"></div>
     <div id="app-list"></div>
+    <div class="why" id="weekly-line" style="margin-top:10px"></div>
     <div style="margin-top:12px"><button class="ghost" id="data-check">Check the data</button>
       <span class="why" id="data-check-msg"></span></div>
     <div id="data-check-out"></div>
@@ -619,6 +620,24 @@ $("save-app").onclick = async () => {
   ["app-company","app-role","app-url","app-source","app-jd","app-applied","app-deadline","app-followup"].forEach(i => $(i).value = "");
   loadApps();
 };
+
+/* THIS WEEK */
+(async () => {
+  try {
+    const w = await api("/api/weekly");
+    const c = w.counts;
+    const bits = [];
+    if (c.applications_added) bits.push(`${c.applications_added} application${c.applications_added === 1 ? "" : "s"} added`);
+    if (c.status_changes) bits.push(`${c.status_changes} status change${c.status_changes === 1 ? "" : "s"}`);
+    if (c.rounds_added) bits.push(`${c.rounds_added} round${c.rounds_added === 1 ? "" : "s"} added`);
+    if (c.rounds_completed) bits.push(`${c.rounds_completed} round${c.rounds_completed === 1 ? "" : "s"} finished`);
+    if (c.practice_sessions) bits.push(`${c.practice_sessions} practice session${c.practice_sessions === 1 ? "" : "s"}${w.practice_rating ? ` (avg ${w.practice_rating}/5)` : ""}`);
+    if (c.tasks_completed) bits.push(`${c.tasks_completed} task${c.tasks_completed === 1 ? "" : "s"} done`);
+    $("weekly-line").textContent = bits.length
+      ? ` This week: ${bits.join(", ")}.`
+      : ` This week: nothing logged yet.`;
+  } catch (e) { /* the line is a nicety, not a dependency */ }
+})();
 
 /* DATA CHECK */
 $("data-check").onclick = async () => {
