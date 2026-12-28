@@ -291,6 +291,7 @@
     <div id="search-out"></div>
     <div id="app-list"></div>
     <div class="why" id="weekly-line" style="margin-top:10px"></div>
+    <div class="why" id="followup-line"></div>
     <div style="margin-top:12px"><button class="ghost" id="data-check">Check the data</button>
       <span class="why" id="data-check-msg"></span></div>
     <div id="data-check-out"></div>
@@ -636,6 +637,20 @@ $("save-app").onclick = async () => {
     $("weekly-line").textContent = bits.length
       ? ` This week: ${bits.join(", ")}.`
       : ` This week: nothing logged yet.`;
+  } catch (e) { /* the line is a nicety, not a dependency */ }
+})();
+
+/* GONE QUIET */
+(async () => {
+  try {
+    const f = await api("/api/followups");
+    if (!f.count) { $("followup-line").textContent = ""; return; }
+    const first = f.quietest;
+    const tail = f.overdue_follow_ups
+      ? ` ${f.overdue_follow_ups} of them ${f.overdue_follow_ups === 1 ? "has" : "have"} a follow-up date that has passed.`
+      : "";
+    $("followup-line").textContent =
+      ` Gone quiet: ${f.count} open application${f.count === 1 ? "" : "s"} with nothing logged in ${f.window_days} days — ${first.company}, ${first.days_quiet} days.${tail}`;
   } catch (e) { /* the line is a nicety, not a dependency */ }
 })();
 

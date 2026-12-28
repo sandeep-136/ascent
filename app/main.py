@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, calendar_ics, csv_export, csv_import, data_check, db, export, search, weekly
+from . import auth, calendar_ics, csv_export, csv_import, data_check, db, export, followup, search, weekly
 from .agent import crunch, fit, interview, pipeline, planner, prep, prep_sheet, review, sync
 
 KIND_WORD = {"phone": "Phone screen", "oa": "Online assessment",
@@ -837,6 +837,16 @@ def weekly_summary(days: int = 7):
     c = conn()
     try:
         return weekly.summary(c, days=max(1, min(days, 90)))
+    finally:
+        c.close()
+
+
+@app.get("/api/followups")
+def followups(days: int = 7):
+    """Open applications with nothing logged in `days` days, quietest first."""
+    c = conn()
+    try:
+        return followup.quiet(c, days=max(1, min(days, 90)))
     finally:
         c.close()
 

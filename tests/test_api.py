@@ -238,6 +238,17 @@ def test_data_check_route_reports_and_repairs_nothing():
     assert client.get("/api/applications").json() == before
 
 
+def test_followups_route_names_only_open_applications():
+    r = client.get("/api/followups")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["window_days"] == 7
+    assert body["count"] == len(body["quiet"])
+    assert all(row["status"] in ("saved", "applied", "oa", "interview") for row in body["quiet"])
+    assert client.get("/api/followups", params={"days": 0}).json()["window_days"] == 1
+    assert client.get("/api/followups", params={"days": 500}).json()["window_days"] == 90
+
+
 def test_weekly_route_reports_the_last_seven_days():
     r = client.get("/api/weekly")
     assert r.status_code == 200
