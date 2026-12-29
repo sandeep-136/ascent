@@ -280,6 +280,7 @@
     <h2>Pipeline</h2>
     <p class="muted">Counted from your application statuses. Applications that look quiet are listed with the rule that flagged them.</p>
     <div id="pipe-out"><div class="empty">Loading…</div></div>
+    <div id="funnel-out"></div>
     <h3 style="margin:14px 0 4px;font-size:15px">Crowded days (next 14 days)</h3>
     <div id="crunch-out"><div class="empty">Loading…</div></div>
     <h3 style="margin:14px 0 4px;font-size:15px">Practice before upcoming rounds</h3>
@@ -763,8 +764,20 @@ async function loadPrep() {
       <div class="why" style="margin-top:4px">${r.topics.map(t => esc(t.topic) + " " + t.answers).join(" · ")}</div></div>`).join("")
     : `<div class="empty">No upcoming rounds in the next ${c.window_days} days.</div>`;
 }
+async function loadFunnel() {
+  let f;
+  try { f = await api("/api/funnel"); } catch (e) { $("funnel-out").innerHTML = ""; return; }
+  if (!f.applications) { $("funnel-out").innerHTML = ""; return; }
+  const rows = f.conversions.map(c => `<div class="why">${c.from} → ${c.to}: <b>${c.numerator} of ${c.denominator}</b>${c.share != null ? ` (${Math.round(c.share * 100)}%)` : " (no denominator yet)"}</div>`).join("");
+  const wait = f.days_to_first_round.median != null
+    ? `<div class="why">Median <b>${f.days_to_first_round.median}</b> days from applying to the first round, across ${f.days_to_first_round.applications} application${f.days_to_first_round.applications === 1 ? "" : "s"}.</div>`
+    : `<div class="why">No round has a date yet, so there is no wait to report.</div>`;
+  $("funnel-out").innerHTML = `<h3 style="margin:12px 0 4px;font-size:15px">How far applications get</h3>${rows}${wait}` +
+    `<div class="why">${f.outcomes.open} still open, ${f.outcomes.rejected} rejected, ${f.outcomes.withdrawn} withdrawn.</div>`;
+}
+
 async function loadPipeline() {
-  loadCrunch(); loadPrep();
+  loadCrunch(); loadPrep(); loadFunnel();
   let p;
   try { p = await api("/api/pipeline"); } catch (e) { $("pipe-out").innerHTML = `<div class="empty">Could not load the pipeline.</div>`; return; }
   if (p.empty) { $("pipe-out").innerHTML = `<div class="empty">Add an application and its stage shows up here.</div>`; return; }

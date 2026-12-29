@@ -238,6 +238,18 @@ def test_data_check_route_reports_and_repairs_nothing():
     assert client.get("/api/applications").json() == before
 
 
+def test_funnel_route_counts_stages_and_waits():
+    r = client.get("/api/funnel")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["stages"] == ["saved", "applied", "oa", "interview", "offer"]
+    assert body["applications"] == sum(body["outcomes"].values())
+    for row in body["conversions"]:
+        assert row["numerator"] <= row["denominator"]
+        assert row["share"] is None or 0 <= row["share"] <= 1
+    assert "median" in body["days_to_first_round"]
+
+
 def test_followups_route_names_only_open_applications():
     r = client.get("/api/followups")
     assert r.status_code == 200

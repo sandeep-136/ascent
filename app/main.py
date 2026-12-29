@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, calendar_ics, csv_export, csv_import, data_check, db, export, followup, search, weekly
+from . import auth, calendar_ics, csv_export, csv_import, data_check, db, export, followup, funnel, search, weekly
 from .agent import crunch, fit, interview, pipeline, planner, prep, prep_sheet, review, sync
 
 KIND_WORD = {"phone": "Phone screen", "oa": "Online assessment",
@@ -847,6 +847,16 @@ def followups(days: int = 7):
     c = conn()
     try:
         return followup.quiet(c, days=max(1, min(days, 90)))
+    finally:
+        c.close()
+
+
+@app.get("/api/funnel")
+def funnel_report():
+    """How far applications get, and how long the first round takes."""
+    c = conn()
+    try:
+        return funnel.funnel(c)
     finally:
         c.close()
 
