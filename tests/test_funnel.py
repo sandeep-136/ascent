@@ -45,8 +45,20 @@ class Funnel(unittest.TestCase):
     def test_a_current_status_counts_as_reached(self):
         self.add_app(status="oa")
         result = funnel.funnel(self.conn, now=NOW)
-        self.assertEqual(result["reached"]["saved"], 0)
+        self.assertEqual(result["reached"]["saved"], 1)
         self.assertEqual(result["reached"]["oa"], 1)
+        self.assertEqual(result["reached"]["interview"], 0)
+
+    def test_a_later_stage_implies_the_earlier_ones(self):
+        # recorded straight as an interview: nobody logged the applied step, but it
+        # happened, so the earlier stages count and no conversion can exceed 100%
+        self.add_app(status="interview")
+        result = funnel.funnel(self.conn, now=NOW)
+        self.assertEqual(result["reached"]["applied"], 1)
+        self.assertEqual(result["reached"]["oa"], 1)
+        self.assertEqual(result["reached"]["interview"], 1)
+        for row in result["conversions"]:
+            self.assertLessEqual(row["numerator"], row["denominator"])
 
     def test_a_status_it_has_left_still_counts_as_reached(self):
         app_id = self.add_app(status="applied")

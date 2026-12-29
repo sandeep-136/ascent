@@ -58,7 +58,19 @@ def funnel(conn: sqlite3.Connection, now: float | None = None) -> dict:
             if value:
                 reached_by.setdefault(row["application_id"], set()).add(value)
 
-    reached = {stage: sum(1 for seen in reached_by.values() if stage in seen) for stage in STAGES}
+    # A stage counts as reached when the application has ever held that status or a
+    # later one: an application recorded straight as "oa" did pass through applied,
+    # even if nobody logged the step. Without this, a later stage could outnumber an
+    # earlier one and a conversion could exceed 100%.
+    furthest = {}
+    for app_id, seen in reached_by.items():
+        indexes = [STAGES.index(status) for status in seen if status in STAGES]
+        if indexes:
+            furthest[app_id] = max(indexes)
+    reached = {
+        stage: sum(1 for index in furthest.values() if index >= position)
+        for position, stage in enumerate(STAGES)
+    }
 
     conversions = []
     for index in range(1, len(STAGES)):
