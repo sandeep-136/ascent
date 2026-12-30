@@ -293,6 +293,8 @@
     <div id="app-list"></div>
     <div class="why" id="weekly-line" style="margin-top:10px"></div>
     <div class="why" id="followup-line"></div>
+    <div style="margin-top:8px"><button class="ghost" id="digest-btn">Copy this week's digest</button>
+      <span class="why" id="digest-msg"></span></div>
     <div style="margin-top:12px"><button class="ghost" id="data-check">Check the data</button>
       <span class="why" id="data-check-msg"></span></div>
     <div id="data-check-out"></div>
@@ -640,6 +642,18 @@ $("save-app").onclick = async () => {
       : ` This week: nothing logged yet.`;
   } catch (e) { /* the line is a nicety, not a dependency */ }
 })();
+
+/* DIGEST */
+$("digest-btn").onclick = async () => {
+  $("digest-msg").textContent = " Building…";
+  try {
+    const d = await api("/api/digest");
+    await navigator.clipboard.writeText(d.text);
+    $("digest-msg").textContent = ` Copied ${d.text.split("\n").length} lines: the week, the pipeline, what has gone quiet and what is due.`;
+  } catch (e) {
+    $("digest-msg").textContent = ` Could not copy: ${e.message}`;
+  }
+};
 
 /* GONE QUIET */
 (async () => {

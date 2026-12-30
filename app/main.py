@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, calendar_ics, csv_export, csv_import, data_check, db, export, followup, funnel, search, weekly
+from . import auth, calendar_ics, csv_export, csv_import, data_check, db, digest, export, followup, funnel, search, weekly
 from .agent import crunch, fit, interview, pipeline, planner, prep, prep_sheet, review, sync
 
 KIND_WORD = {"phone": "Phone screen", "oa": "Online assessment",
@@ -857,6 +857,16 @@ def funnel_report():
     c = conn()
     try:
         return funnel.funnel(c)
+    finally:
+        c.close()
+
+
+@app.get("/api/digest")
+def weekly_digest(days: int = 7, horizon: int = 14):
+    """A plain-text summary of the week and what is coming, safe to paste to someone."""
+    c = conn()
+    try:
+        return digest.digest(c, days=max(1, min(days, 90)), horizon=max(1, min(horizon, 90)))
     finally:
         c.close()
 
