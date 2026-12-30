@@ -63,6 +63,16 @@ class Digest(unittest.TestCase):
         self.assertEqual(len(result["sections"]["upcoming_rounds"]), 1)
         self.assertIn("Round Co technical", result["text"])
 
+    def test_a_round_that_carries_its_own_company_is_named(self):
+        import datetime as dt
+        soon = dt.datetime.fromtimestamp(NOW + 2 * DAY).isoformat(timespec="minutes")
+        db.insert(self.conn, "interview_event", {
+            "company": "Own Co", "role": "Intern", "kind": "technical", "status": "upcoming",
+            "scheduled_at": soon, "created_at": NOW})
+        result = digest.digest(self.conn, now=NOW)
+        self.assertEqual(result["sections"]["upcoming_rounds"][0]["company"], "Own Co")
+        self.assertIn("Own Co technical", result["text"])
+
     def test_a_round_far_away_is_not_in_the_horizon(self):
         app_id = self.add_app(company="Later Co")
         db.insert(self.conn, "interview_event", {

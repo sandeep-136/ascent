@@ -38,7 +38,9 @@ def digest(conn: sqlite3.Connection, now: float | None = None, days: int = 7, ho
     rounds = db.query(
         conn,
         """
-        SELECT e.kind, e.scheduled_at, a.company, a.role
+        SELECT e.kind, e.scheduled_at,
+               COALESCE(NULLIF(e.company, ''), a.company) AS company,
+               COALESCE(NULLIF(e.role, ''), a.role) AS role
         FROM interview_event e
         LEFT JOIN application a ON a.id = e.application_id
         WHERE e.status = 'upcoming' AND e.scheduled_at IS NOT NULL AND e.scheduled_at != ''
