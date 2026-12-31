@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, calendar_ics, csv_export, csv_import, data_check, db, digest, export, followup, funnel, search, weekly
+from . import auth, calendar_ics, csv_export, csv_import, data_check, db, deadline, digest, export, followup, funnel, search, weekly
 from .agent import crunch, fit, interview, pipeline, planner, prep, prep_sheet, review, sync
 
 KIND_WORD = {"phone": "Phone screen", "oa": "Online assessment",
@@ -867,6 +867,16 @@ def weekly_digest(days: int = 7, horizon: int = 14):
     c = conn()
     try:
         return digest.digest(c, days=max(1, min(days, 90)), horizon=max(1, min(horizon, 90)))
+    finally:
+        c.close()
+
+
+@app.get("/api/deadlines")
+def deadline_risk(days: int = 3):
+    """Saved applications whose deadline is inside the window, or has just passed."""
+    c = conn()
+    try:
+        return deadline.at_risk(c, days=max(1, min(days, 60)))
     finally:
         c.close()
 

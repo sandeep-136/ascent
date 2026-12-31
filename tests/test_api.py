@@ -238,6 +238,17 @@ def test_data_check_route_reports_and_repairs_nothing():
     assert client.get("/api/applications").json() == before
 
 
+def test_deadlines_route_flags_only_unsent_ones():
+    r = client.get("/api/deadlines")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["window_days"] == 3
+    assert body["count"] == len(body["at_risk"]) + len(body["overdue"])
+    assert all(row["status"] == "saved" for row in body["at_risk"])
+    assert client.get("/api/deadlines", params={"days": 0}).json()["window_days"] == 1
+    assert client.get("/api/deadlines", params={"days": 500}).json()["window_days"] == 60
+
+
 def test_digest_route_returns_lines_without_notes():
     r = client.get("/api/digest")
     assert r.status_code == 200

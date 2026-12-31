@@ -293,6 +293,7 @@
     <div id="app-list"></div>
     <div class="why" id="weekly-line" style="margin-top:10px"></div>
     <div class="why" id="followup-line"></div>
+    <div class="why" id="deadline-line"></div>
     <div style="margin-top:8px"><button class="ghost" id="digest-btn">Copy this week's digest</button>
       <span class="why" id="digest-msg"></span></div>
     <div style="margin-top:12px"><button class="ghost" id="data-check">Check the data</button>
@@ -654,6 +655,19 @@ $("digest-btn").onclick = async () => {
     $("digest-msg").textContent = ` Could not copy: ${e.message}`;
   }
 };
+
+/* DEADLINE RISK */
+(async () => {
+  try {
+    const d = await api("/api/deadlines");
+    if (!d.count) { $("deadline-line").textContent = ""; return; }
+    const first = d.soonest;
+    const when = first.days_left < 0 ? `${Math.abs(first.days_left)} days ago` : first.days_left === 0 ? "today" : `in ${first.days_left} day${first.days_left === 1 ? "" : "s"}`;
+    const extra = d.overdue.length ? ` ${d.overdue.length} already past.` : "";
+    $("deadline-line").textContent =
+      ` Deadline risk: ${d.count} saved application${d.count === 1 ? "" : "s"} close within ${d.window_days} days — ${first.company}, ${when}.${extra}`;
+  } catch (e) { /* the line is a nicety, not a dependency */ }
+})();
 
 /* GONE QUIET */
 (async () => {
