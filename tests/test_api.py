@@ -238,6 +238,16 @@ def test_data_check_route_reports_and_repairs_nothing():
     assert client.get("/api/applications").json() == before
 
 
+def test_rounds_awaiting_route_reports_the_shape():
+    r = client.get("/api/rounds/awaiting")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["grace_days"] == 1
+    assert body["count"] == len(body["rounds"])
+    assert client.get("/api/rounds/awaiting", params={"grace_days": -5}).json()["grace_days"] == 0
+    assert client.get("/api/rounds/awaiting", params={"grace_days": 99}).json()["grace_days"] == 30
+
+
 def test_deadlines_route_flags_only_unsent_ones():
     r = client.get("/api/deadlines")
     assert r.status_code == 200

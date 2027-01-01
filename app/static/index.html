@@ -294,6 +294,7 @@
     <div class="why" id="weekly-line" style="margin-top:10px"></div>
     <div class="why" id="followup-line"></div>
     <div class="why" id="deadline-line"></div>
+    <div class="why" id="rounds-line"></div>
     <div style="margin-top:8px"><button class="ghost" id="digest-btn">Copy this week's digest</button>
       <span class="why" id="digest-msg"></span></div>
     <div style="margin-top:12px"><button class="ghost" id="data-check">Check the data</button>
@@ -655,6 +656,17 @@ $("digest-btn").onclick = async () => {
     $("digest-msg").textContent = ` Could not copy: ${e.message}`;
   }
 };
+
+/* ROUNDS AWAITING AN OUTCOME */
+(async () => {
+  try {
+    const r = await api("/api/rounds/awaiting");
+    if (!r.count) { $("rounds-line").textContent = ""; return; }
+    const first = r.oldest;
+    $("rounds-line").textContent =
+      ` ${r.count} round${r.count === 1 ? "" : "s"} with no outcome logged — ${first.company || "a company"} ${first.kind} was ${first.days_ago} day${first.days_ago === 1 ? "" : "s"} ago.`;
+  } catch (e) { /* the line is a nicety, not a dependency */ }
+})();
 
 /* DEADLINE RISK */
 (async () => {

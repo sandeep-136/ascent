@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, calendar_ics, csv_export, csv_import, data_check, db, deadline, digest, export, followup, funnel, search, weekly
+from . import auth, calendar_ics, csv_export, csv_import, data_check, db, deadline, digest, export, followup, funnel, rounds, search, weekly
 from .agent import crunch, fit, interview, pipeline, planner, prep, prep_sheet, review, sync
 
 KIND_WORD = {"phone": "Phone screen", "oa": "Online assessment",
@@ -877,6 +877,16 @@ def deadline_risk(days: int = 3):
     c = conn()
     try:
         return deadline.at_risk(c, days=max(1, min(days, 60)))
+    finally:
+        c.close()
+
+
+@app.get("/api/rounds/awaiting")
+def rounds_awaiting_outcome(grace_days: int = 1):
+    """Rounds whose date has passed and whose outcome nobody logged."""
+    c = conn()
+    try:
+        return rounds.awaiting_outcome(c, grace_days=max(0, min(grace_days, 30)))
     finally:
         c.close()
 
