@@ -9,7 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import auth, calendar_ics, csv_export, csv_import, data_check, db, deadline, digest, export, followup, funnel, rounds, search, weekly
+from . import auth, calendar_ics, csv_export, csv_import, data_check, db, deadline, digest, export, followup, funnel, rounds, search, timeline, weekly
 from .agent import crunch, fit, interview, pipeline, planner, prep, prep_sheet, review, sync
 
 KIND_WORD = {"phone": "Phone screen", "oa": "Online assessment",
@@ -887,6 +887,19 @@ def rounds_awaiting_outcome(grace_days: int = 1):
     c = conn()
     try:
         return rounds.awaiting_outcome(c, grace_days=max(0, min(grace_days, 30)))
+    finally:
+        c.close()
+
+
+@app.get("/api/applications/{app_id}/timeline")
+def application_timeline(app_id: int, limit: int = 100):
+    """One chronological history for an application: the log, its rounds and its tasks."""
+    c = conn()
+    try:
+        result = timeline.for_application(c, app_id, limit=limit)
+        if result is None:
+            return JSONResponse({"detail": {"error": "not_found"}}, status_code=404)
+        return result
     finally:
         c.close()
 

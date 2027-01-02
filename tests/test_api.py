@@ -238,6 +238,20 @@ def test_data_check_route_reports_and_repairs_nothing():
     assert client.get("/api/applications").json() == before
 
 
+def test_application_timeline_route():
+    r = client.get("/api/applications/999999/timeline")
+    assert r.status_code == 404
+    assert r.json()["detail"]["error"] == "not_found"
+    # a real application, if the fixture has one, answers with the documented shape
+    apps = client.get("/api/applications").json()
+    rows = apps.get("applications", apps) if isinstance(apps, dict) else apps
+    if rows:
+        body = client.get(f"/api/applications/{rows[0]['id']}/timeline").json()
+        assert body["application"]["id"] == rows[0]["id"]
+        assert body["count"] == len(body["events"])
+        assert body["truncated"] in (True, False)
+
+
 def test_rounds_awaiting_route_reports_the_shape():
     r = client.get("/api/rounds/awaiting")
     assert r.status_code == 200
